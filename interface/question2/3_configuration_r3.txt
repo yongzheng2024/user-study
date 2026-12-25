@@ -1,0 +1,29 @@
+ 1 !!! Summary of BGP policies on R3 !!!
+ 2 ! Import policies: R3_IN_FROM_R2    R3_IN_FROM_Customer
+ 3 ! Export policies: 
+ 4 !
+ 5 !!! Prefix-list definitions on R3 !!!
+ 6 ip prefix-list [default_ips](def:r3:prefix_list:default_ips) seq 5 permit 0.0.0.0/0 le 32
+ 7 !
+ 8 ip prefix-list [private_ips](def:r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
+ 9 !
+10 !!! Community-list definitions on R3 !!!
+11 ip community-list [400100](def:r3:community_list:400100) permit 400:100
+12 !
+13 ip community-list [500200](def:r3:community_list:500200) permit 500:200
+14 !
+15 !!! BGP import policy on R3 from R2 (R3 <- R2) !!!
+16 route-map [R3_IN_FROM_R2](def:r3:route_map:R3_IN_FROM_R2) permit 10
+17   match community [400100](ref:r3:community_list:400100)
+18 !
+19 route-map [R3_IN_FROM_R2](def:r3:route_map:R3_IN_FROM_R2) permit 20
+20   match community [500200](ref:r3:community_list:500200)
+21 !
+22 route-map [R3_IN_FROM_R2](def:r3:route_map:R3_IN_FROM_R2) deny 100
+23 !
+24 !!! BGP import policy on R3 from C1 & C2 (R3 <- C1, C2) !!!
+25 route-map [R3_IN_FROM_Customer](def:r3:route_map:R3_IN_FROM_Customer) deny 10
+26   match ip address prefix-list [private_ips](ref:r3:prefix_list:private_ips)
+27 !
+28 route-map [R3_IN_FROM_Customer](def:r3:route_map:R3_IN_FROM_Customer) permit 100
+29   match ip address prefix-list [default_ips](ref:r3:prefix_list:default_ips)

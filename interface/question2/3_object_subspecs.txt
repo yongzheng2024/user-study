@@ -1,0 +1,45 @@
+# Task 2 (example1) — Complete SMT-LIB2 Object Functional Subspecifications
+
+## r1:route_map:R1_OUT_TO_R3
+empty
+
+## r1:community_list:200100
+empty
+
+## r1:community_list:400100
+empty
+
+## r3:prefix_list:default_ips
+(=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))
+    (not (Function_r3_prefix_list_default_ips |0_dst-ip| 24)))
+
+## r3:prefix_list:private_ips
+(and
+  (=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))
+      (Function_r3_prefix_list_private_ips |0_dst-ip| 24))
+  (=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))
+      (Function_r3_prefix_list_private_ips |0_dst-ip| 24)))
+
+## r3:route_map:R3_IN_FROM_R2
+(and
+  (=> (= #xcb0071 ((_ extract 31 8) |0_dst-ip|))
+      (and ((_ is Accept_route) (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #b000100))
+           (= (asPathLength (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #b000100)) 3)
+           (= (localPreference (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #b000100)) 100)
+           (= (med (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #b000100)) 0)))
+  (=> (or (= #xc00002 ((_ extract 31 8) |0_dst-ip|))
+          (= #xc63364 ((_ extract 31 8) |0_dst-ip|)))
+      ((_ is Accept_route) (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 3 0 100 #b000010))))
+
+## r3:community_list:400100
+empty
+
+## r3:community_list:500200
+empty
+
+## r3:route_map:R3_IN_FROM_Customer
+(and
+  (=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))
+      (not ((_ is Accept_route) (Function_r3_route_map_R3_IN_FROM_Customer |0_dst-ip| 24 1 0 100 #b000000))))
+  (=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))
+      (not ((_ is Accept_route) (Function_r3_route_map_R3_IN_FROM_Customer |0_dst-ip| 24 1 0 100 #b000000)))))

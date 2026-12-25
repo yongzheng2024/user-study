@@ -1,0 +1,39 @@
+请勾选下面选项中的 <span style="color: red;">任意数量的补丁（可不选）</span>，如果应用该补丁后能够修复所有违例并满足全部网络规约。
+
+option1: [yes]
+```diff
+  @@ R3 Configuration 8,8 @@
+- ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
++ ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.0.0/16 ge 24 le 32
+<br>
+  @@ R3 Configuration 19,20 @@
+  route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) permit 20
+    match community [500200](r3:community_list:500200)
++   set as-path prepend 200
+```
+
+option2: [yes]
+```diff
+  @@ R3 Configuration 6,6 @@
+- ip prefix-list [default_ips](r3:prefix_list:default_ips) seq 5 permit 0.0.0.0/0 le 32
++ ip prefix-list [default_ips](r3:prefix_list:default_ips) seq 5 permit 0.0.0.0/0 le 23
+<br>
+  @@ R3 Configuration 19,20 @@
+  route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) permit 20
+    match community [500200](r3:community_list:500200)
++   set as-path prepend 200
+```
+
+option3: [no]
+```diff
+  @@ R1 Configuration 40,43 @@
+  route-map [R1_OUT_TO_R3](r1:route_map:R1_OUT_TO_R3) permit 20
+    match community [200100](r1:community_list:200100)
++ route-map [R1_OUT_TO_R3](r1:route_map:R1_OUT_TO_R3) permit 30
++   match community 500200
+  route-map [R1_OUT_TO_R3](r1:route_map:R1_OUT_TO_R3) deny 100
+<br>
+  @@ R3 Configuration 8,8 @@
+  ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
++ ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 10 permit 192.168.129.0/24 ge 24
+```

@@ -1,0 +1,66 @@
+# Task 1 (example2) — Prefix-Group-Scoped SMT-LIB2 Object Functional Subspecifications
+
+## Prefix Group 1 (Blue) — prefixes: [203.0.113.0/24 (R), 192.0.2.0/24 (P), 198.51.100.0/24 (P)]
+
+### r3:route_map:R3_IN_FROM_R2
+(and
+  (=> (= #xcb0071 ((_ extract 31 8) |0_dst-ip|))
+      (and ((_ is Accept_route)
+            (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #x2))
+           (= (asPathLength
+                (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #x2)) 3)
+           (= (localPreference
+                (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #x2)) 100)
+           (= (med
+                (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #x2)) 0)))
+  (=> (or (= #xc00002 ((_ extract 31 8) |0_dst-ip|))
+          (= #xc63364 ((_ extract 31 8) |0_dst-ip|)))
+      (and ((_ is Accept_route)
+            (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #x2))
+           (= (asPathLength
+                (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #x2)) 2)
+           (= (localPreference
+                (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #x2)) 100)
+           (= (med
+                (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #x2)) 0))))
+
+### r3:community_list:isp1_comm
+empty
+
+### r3:community_list:isp2_comm
+empty
+
+## Prefix Group 2 (Purple) — prefixes: [192.168.129.0/24 (R), 192.168.128.0/24 (P)]
+
+### r3:prefix_list:private_ips (shared definition — SHARED_COMPATIBLE)
+(and
+  (=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))
+      (Function_r3_prefix_list_private_ips |0_dst-ip| 24))
+  (=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))
+      (Function_r3_prefix_list_private_ips |0_dst-ip| 24)))
+
+### r3:prefix_list:private_ips@R3_IN_FROM_C1 (reference site in R3_IN_FROM_C1 — protected only)
+(=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))
+    (Function_r3_prefix_list_private_ips__at__r3_route_map_R3_IN_FROM_C1
+      |0_dst-ip| 24))
+
+### r3:prefix_list:private_ips@R3_IN_FROM_C2 (reference site in R3_IN_FROM_C2 — repair + protect)
+(and
+  (=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))
+      (Function_r3_prefix_list_private_ips__at__r3_route_map_R3_IN_FROM_C2
+        |0_dst-ip| 24))
+  (=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))
+      (Function_r3_prefix_list_private_ips__at__r3_route_map_R3_IN_FROM_C2
+        |0_dst-ip| 24)))
+
+### r3:route_map:R3_IN_FROM_C1
+empty
+
+### r3:route_map:R3_IN_FROM_C2
+(and
+  (=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))
+      (not ((_ is Accept_route)
+            (Function_r3_route_map_R3_IN_FROM_C2 |0_dst-ip| 24 1 0 100 #x0))))
+  (=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))
+      (not ((_ is Accept_route)
+            (Function_r3_route_map_R3_IN_FROM_C2 |0_dst-ip| 24 1 0 100 #x0)))))

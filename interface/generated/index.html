@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explainable Network Configuration Repair via Functional Subspecifications - User Study</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Times New Roman', 'Noto Serif CJK SC', 'PingFang SC', 'Microsoft YaHei', Times, serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-size: 16px;
+            font-weight: 525;
+            line-height: 1.6;
+            color: #333;
+        }
+        
+        .container {
+            background: white;
+            padding: 36px 32px;
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+            text-align: center;
+            max-width: 960px;
+            width: 100%;
+        }
+        
+        .title {
+            margin-bottom: 36px;
+        }
+        
+        .title h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 6px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+        }
+        
+        .title h2 {
+            color: #666;
+            font-size: 22px;
+            font-weight: 500;
+            letter-spacing: -0.2px;
+            margin-bottom: 0;
+        }
+        
+        .form-table {
+            width: auto;
+            border-collapse: collapse;
+            margin: 0 auto 32px auto;
+        }
+        
+        .form-table tr {
+            height: 60px;
+        }
+        
+        .label-cell {
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            text-align: right;
+            padding-right: 20px;
+            width: 260px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        
+        .content-cell {
+            padding-left: 10px;
+            vertical-align: middle;
+            text-align: left;
+        }
+        
+        .separator-row {
+            height: 20px;
+        }
+        
+        .separator-cell {
+            padding: 0;
+            text-align: center;
+        }
+        
+        .separator-line {
+            height: 2px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            margin: 10px 0;
+        }
+        
+        .lang-buttons {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .lang-btn {
+            padding: 12px 25px;
+            font-size: 16px;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            color: #667eea;
+            font-weight: 500;
+        }
+        
+        .lang-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .lang-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .number-input {
+            width: 210px;
+            padding: 14px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            text-align: center;
+            transition: border-color 0.3s ease;
+        }
+        
+        .number-input::placeholder {
+            color: #bbb;
+            opacity: 0.7;
+        }
+        
+        .number-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .button-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .start-btn {
+            padding: 0;
+            font-size: 20px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            width: 230px;
+            height: 58px;
+            text-align: center;
+            line-height: 58px;
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.35);
+        }
+        
+        .start-btn:disabled {
+            background: #e9ecef;
+            color: #999;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .modal p {
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 14px 28px;
+            font-size: 1.05em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            font-weight: bold;
+            min-width: 145px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 12px; align-items: flex-start; }
+            .container { padding: 20px 16px; }
+            .title h1, .title h2 { font-size: 17px; line-height: 1.35; }
+            .form-table, .form-table tr, .label-cell, .content-cell { display: block; width: 100%; text-align: center; height: auto; padding: 0; }
+            .form-table tr { margin-bottom: 16px; }
+            .label-cell { margin-bottom: 8px; white-space: normal; }
+            .lang-buttons { justify-content: center; }
+            .number-input, .start-btn { width: 100%; max-width: 300px; margin: 0 auto; }
+            .modal-buttons { flex-direction: column; }
+            .modal-buttons .btn { width: 100%; min-width: unset; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">
+            <h1>Explainable Network Configuration Repair via Functional Subspecifications - User Study</h1>
+            <h2>基于函数子规约的可解释网络配置修复 - 用户研究</h2>
+        </div>
+        
+        <table class="form-table">
+            <tr>
+                <td class="label-cell" id="langTitle">Select language</td>
+                <td class="content-cell">
+                    <div class="lang-buttons">
+                        <button class="lang-btn active" id="btnEn" onclick="selectLanguage('en')">English</button>
+                        <button class="lang-btn" id="btnZh" onclick="selectLanguage('zh')">中文</button>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td class="label-cell" id="inputTitle">Enter the provided 4-digit number</td>
+                <td class="content-cell">
+                    <input type="text" class="number-input" id="userNumber" maxlength="4" placeholder="1234">
+                </td>
+            </tr>
+            <tr class="separator-row">
+                <td colspan="2" class="separator-cell">
+                    <div class="separator-line"></div>
+                </td>
+            </tr>
+        </table>
+        
+        <div class="button-container">
+            <button class="start-btn" id="startBtn" onclick="showConfirmModal()" disabled>
+                <span id="startText">Start</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="validationModal" class="modal">
+        <div class="modal-content">
+            <h3 id="validation-title">⚠️ Selection Required</h3>
+            <p id="validation-text">Please enter a 4-digit number!</p>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="closeValidationModal()" id="validation-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <h3 id="confirm-title">Confirm to start</h3>
+            <p id="confirm-text">Are you ready to start the user study?</p>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeConfirmModal()" id="confirm-cancel">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmStart()" id="confirm-confirm">Start User Study</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedLanguage = 'en';
+        let userNumber = '';
+        
+        const texts = {
+            en: {
+                langTitle: 'Select language',
+                inputTitle: 'Enter the provided 4-digit number',
+                startText: 'Start',
+                placeholder: '1234',
+                validationTitle: '⚠️ Selection Required',
+                validationText: 'Please enter a 4-digit number!',
+                validationOk: 'OK',
+                confirmTitle: 'Confirm to start',
+                confirmText: 'Are you ready to start the user study?',
+                confirmCancel: 'Cancel',
+                confirmStart: 'Start User Study'
+            },
+            zh: {
+                langTitle: '选择语言',
+                inputTitle: '输入您获得的 4 位编号',
+                startText: '开始',
+                placeholder: '1234',
+                validationTitle: '⚠️ 需要输入',
+                validationText: '请输入 4 位数字编号！',
+                validationOk: '确定',
+                confirmTitle: '确认开始',
+                confirmText: '您准备好开始本次用户研究了吗？',
+                confirmCancel: '取消',
+                confirmStart: '开始用户研究'
+            }
+        };
+        
+        function selectLanguage(lang) {
+            selectedLanguage = lang;
+            localStorage.setItem('selectedLanguage', selectedLanguage);
+            document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+            document.getElementById('btnZh').classList.toggle('active', lang === 'zh');
+            updateTexts();
+        }
+        
+        function updateTexts() {
+            const t = texts[selectedLanguage];
+            document.getElementById('langTitle').textContent = t.langTitle;
+            document.getElementById('inputTitle').textContent = t.inputTitle;
+            document.getElementById('startText').textContent = t.startText;
+            document.getElementById('userNumber').placeholder = t.placeholder;
+            document.getElementById('validation-title').textContent = t.validationTitle;
+            document.getElementById('validation-text').textContent = t.validationText;
+            document.getElementById('validation-ok').textContent = t.validationOk;
+            document.getElementById('confirm-title').textContent = t.confirmTitle;
+            document.getElementById('confirm-text').textContent = t.confirmText;
+            document.getElementById('confirm-cancel').textContent = t.confirmCancel;
+            document.getElementById('confirm-confirm').textContent = t.confirmStart;
+        }
+        
+        document.getElementById('userNumber').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '').substring(0, 4);
+            e.target.value = value;
+            userNumber = value;
+            localStorage.setItem('userNumber', userNumber);
+            document.getElementById('startBtn').disabled = value.length !== 4;
+        });
+        
+        function showConfirmModal() {
+            if (!userNumber || userNumber.length !== 4) {
+                document.getElementById('validationModal').style.display = 'block';
+                return;
+            }
+            document.getElementById('confirmModal').style.display = 'block';
+        }
+        
+        function closeValidationModal() {
+            document.getElementById('validationModal').style.display = 'none';
+        }
+        
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').style.display = 'none';
+        }
+        
+        function confirmStart() {
+            const lastDigit = parseInt(userNumber.slice(-1), 10);
+            const group = (lastDigit % 2 === 1) ? 'A' : 'B';
+            localStorage.setItem('selectedLanguage', selectedLanguage);
+            localStorage.setItem('userNumber', userNumber);
+            closeConfirmModal();
+            window.location.href = `group${group}_${selectedLanguage}.html?userNumber=${userNumber}`;
+        }
+        
+        (function initializePage() {
+            const savedLanguage = localStorage.getItem('selectedLanguage');
+            if (savedLanguage === 'en' || savedLanguage === 'zh') {
+                selectedLanguage = savedLanguage;
+                document.getElementById('btnEn').classList.toggle('active', savedLanguage === 'en');
+                document.getElementById('btnZh').classList.toggle('active', savedLanguage === 'zh');
+            }
+            const savedUserNumber = localStorage.getItem('userNumber');
+            if (savedUserNumber) {
+                userNumber = savedUserNumber;
+                document.getElementById('userNumber').value = savedUserNumber;
+                document.getElementById('startBtn').disabled = savedUserNumber.length !== 4;
+            }
+            updateTexts();
+        })();
+    </script>
+</body>
+</html>
