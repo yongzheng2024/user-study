@@ -20,10 +20,18 @@ def highlight_translation_text(text: str, is_output: bool = True) -> str:
     """Apply SpecLens's exact keyword coloring to tooltip translation text, graying out default/unchanged attributes."""
     if not text:
         return text
-    if text.startswith("{gray}"):
+    if text.startswith("{gray}") and "{/gray}" not in text:
         return f'<span class="subspec-default-op">{html_escape(text[6:])}</span>'
 
-    h = html_escape(text)
+    raw_placeholders = []
+
+    def _stash_inline_gray(match):
+        key = f"__INLGRAY_{len(raw_placeholders)}__"
+        raw_placeholders.append(f'<span class="subspec-default-op">{html_escape(match.group(1))}</span>')
+        return key
+
+    pre = re.sub(r"\{gray\}(.*?)(?:\{/gray\}|$)", _stash_inline_gray, text)
+    h = html_escape(pre)
     placeholders = []
 
     def _stash_default(match):
@@ -61,7 +69,37 @@ def highlight_translation_text(text: str, is_output: bool = True) -> str:
 
     for idx, val in enumerate(placeholders):
         h = h.replace(f"__DEFOP_{idx}__", val)
+    for idx, val in enumerate(raw_placeholders):
+        h = h.replace(f"__INLGRAY_{idx}__", val)
     return h
+
+
+REPAIR_ICON_HTML = (
+    '<span class="rule-role-icon repair">'
+    '<svg class="repair-wrench-svg" viewBox="0 0 24 24" aria-hidden="true">'
+    '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'
+    "</svg>"
+    '<span class="copy-only-glyph">\U0001f6e0</span>'
+    "</span>"
+)
+PROTECT_ICON_HTML = '<span class="rule-role-icon protect">\u2713</span>'
+
+
+def _rule_constraint_signature(rule: dict, lang: str, show_in_out_header: bool):
+    if show_in_out_header:
+        out_key = "outZh" if lang == "zh" else "outEn"
+        in_lang_key = "inZh" if lang == "zh" else "inEn"
+        return (
+            rule.get("objectLabel") or "",
+            tuple(
+                (p.get(in_lang_key, p.get("in", "")) or "", p.get(out_key, p.get("out", "")) or "")
+                for p in (rule.get("pairs") or [])
+            ),
+        )
+    return (
+        rule.get("objectLabel") or "",
+        tuple(rule.get(lang) or []),
+    )
 
 
 def format_rules_table(
@@ -70,7 +108,7 @@ def format_rules_table(
     filter_prefix: str = None,
     show_in_out_header: bool = False,
 ) -> str:
-    """Render clean structured (prefix | inRoute | outRoute or Prefix -> Constraints) HTML table."""
+    """Render clean structured (prefix | inRoute | -> | outRoute or Prefix -> Constraints) HTML table."""
     selected = []
     for r in (rules or []):
         pfxs = r.get("prefixes") or []
@@ -86,45 +124,92 @@ def format_rules_table(
     )
     has_repair = any(r.get("role") == "repair" for r in selected)
     has_protect = any(r.get("role", "protect") != "repair" for r in selected)
+
+    # Merge repair + protect rules when their constraints are 100% identical
+    merged_rules = []
+    for r in selected:
+        role = r.get("role", "protect")
+        sig = _rule_constraint_signature(r, lang, show_in_out_header)
+        tagged_pfxs = [(role, p) for p in (r.get("prefixes") or [])]
+        if merged_rules and merged_rules[-1]["_sig"] == sig:
+            merged_rules[-1]["_tagged_pfxs"].extend(tagged_pfxs)
+            merged_rules[-1]["_roles"].add(role)
+        else:
+            merged_rules.append({
+                **r,
+                "_sig": sig,
+                "_tagged_pfxs": tagged_pfxs,
+                "_roles": {role},
+            })
+
+    all_merged_into_both = (
+        len(merged_rules) == 1
+        and "repair" in merged_rules[0]["_roles"]
+        and "protect" in merged_rules[0]["_roles"]
+    )
+    repair_note = (
+        "为修复违规前缀，需满足："
+        if lang == "zh"
+        else "To repair violated prefix(es):"
+    )
     preserve_note = (
         "若修改该对象，需同时保持："
         if lang == "zh"
         else "If you modify this object, must also preserve:"
     )
+    combined_note = (
+        f"需修复（{REPAIR_ICON_HTML}）并在修改该对象时保持（{PROTECT_ICON_HTML}）："
+        if lang == "zh"
+        else f"To repair ({REPAIR_ICON_HTML}) &amp; preserve if modified ({PROTECT_ICON_HTML}):"
+    )
 
-    if show_in_out_header and selected:
+    if show_in_out_header and merged_rules:
         rows_html = [
             '<tr class="subspec-inout-hdr">'
             '<td class="subspec-pfx">prefix</td>'
             '<td class="subspec-in">inRoute</td>'
+            '<td class="subspec-inout-arrow-hdr"></td>'
             '<td class="subspec-req">outRoute</td>'
             "</tr>"
         ]
         out_key = "outZh" if lang == "zh" else "outEn"
         in_lang_key = "inZh" if lang == "zh" else "inEn"
+        inserted_repair_header = False
         inserted_preserve_header = False
-        for idx, rule in enumerate(selected):
-            role = rule.get("role", "protect")
+        for idx, rule in enumerate(merged_rules):
+            roles = rule["_roles"]
             just_inserted_header = False
-            if has_repair and has_protect and role != "repair" and not inserted_preserve_header:
+            if all_merged_into_both and idx == 0:
                 rows_html.append(
-                    '<tr class="subspec-preserve-row">'
-                    f'<td colspan="3" class="subspec-preserve-note">{preserve_note}</td>'
+                    '<tr class="subspec-repair-row">'
+                    f'<td colspan="4" class="subspec-repair-note">{combined_note}</td>'
                     "</tr>"
                 )
-                inserted_preserve_header = True
                 just_inserted_header = True
+            else:
+                if has_repair and "repair" in roles and not inserted_repair_header:
+                    rows_html.append(
+                        '<tr class="subspec-repair-row">'
+                        f'<td colspan="4" class="subspec-repair-note">{repair_note}</td>'
+                        "</tr>"
+                    )
+                    inserted_repair_header = True
+                    just_inserted_header = True
+                elif has_repair and has_protect and "repair" not in roles and not inserted_preserve_header:
+                    rows_html.append(
+                        '<tr class="subspec-preserve-row">'
+                        f'<td colspan="4" class="subspec-preserve-note">{preserve_note}</td>'
+                        "</tr>"
+                    )
+                    inserted_preserve_header = True
+                    just_inserted_header = True
 
-            badge = (
-                '<span class="rule-role-icon repair">✗</span>'
-                if role == "repair"
-                else '<span class="rule-role-icon protect">✓</span>'
-            )
-            pfxs = rule.get("prefixes") or []
-            pfx_items = [f"{badge}{highlight_translation_text(p, is_output=False)}" for p in pfxs]
+            pfx_items = [
+                f"{REPAIR_ICON_HTML if r_role == 'repair' else PROTECT_ICON_HTML}{highlight_translation_text(p, is_output=False)}"
+                for r_role, p in rule["_tagged_pfxs"]
+            ]
             pairs = rule.get("pairs") or []
 
-            # Start prefix items at the first row that has an inRoute attribute (so row 0 'Action = ...' stays above)
             first_in_idx = 0
             for p_idx, pair in enumerate(pairs):
                 raw_in = pair.get(in_lang_key, pair.get("in", ""))
@@ -133,16 +218,25 @@ def format_rules_table(
                     break
 
             total_subrows = max(len(pairs), first_in_idx + len(pfx_items), 1)
+            out_texts = [
+                (pairs[s].get(out_key, pairs[s].get("out", "")) or "") if s < len(pairs) else ""
+                for s in range(total_subrows)
+            ]
+            span_single_out = (
+                total_subrows > 1
+                and bool(out_texts[0])
+                and all(not t for t in out_texts[1:])
+            )
+
             for s_idx in range(total_subrows):
                 pfx_idx = s_idx - first_in_idx
                 pfx_cell = pfx_items[pfx_idx] if 0 <= pfx_idx < len(pfx_items) else ""
 
                 raw_in = ""
-                raw_out = ""
                 if s_idx < len(pairs):
                     pair = pairs[s_idx]
                     raw_in = pair.get(in_lang_key, pair.get("in", "")) or ""
-                    raw_out = pair.get(out_key, pair.get("out", "")) or ""
+                raw_out = out_texts[s_idx]
 
                 in_cell = highlight_translation_text(raw_in, is_output=False) if raw_in else ""
                 out_cell = highlight_translation_text(raw_out, is_output=True) if raw_out else ""
@@ -156,46 +250,76 @@ def format_rules_table(
                     sub_classes.append("subspec-rule-end")
 
                 cls_attr = f' class="{" ".join(sub_classes)}"'
+                arrow_td = (
+                    f'<td class="subspec-inout-arrow" rowspan="{total_subrows}">&rarr;</td>'
+                    if s_idx == 0
+                    else ""
+                )
+                if span_single_out:
+                    out_td = (
+                        f'<td class="subspec-req subspec-req-centered" rowspan="{total_subrows}">{out_cell}</td>'
+                        if s_idx == 0
+                        else ""
+                    )
+                else:
+                    out_td = f'<td class="subspec-req">{out_cell}</td>'
+
                 rows_html.append(
                     f"<tr{cls_attr}>"
                     f'<td class="subspec-pfx">{pfx_cell}</td>'
                     f'<td class="subspec-in">{in_cell}</td>'
-                    f'<td class="subspec-req">{out_cell}</td>'
+                    f"{arrow_td}"
+                    f"{out_td}"
                     "</tr>"
                 )
         return f'<table class="subspec-table inout-3col">{"".join(rows_html)}</table>'
 
     rows_html = []
+    inserted_repair_header = False
     inserted_preserve_header = False
-    for idx, rule in enumerate(selected):
-        role = rule.get("role", "protect")
+    for idx, rule in enumerate(merged_rules):
+        roles = rule["_roles"]
         just_inserted_header = False
-        if has_repair and has_protect and role != "repair" and not inserted_preserve_header:
+        if all_merged_into_both and idx == 0:
             rows_html.append(
-                '<tr class="subspec-preserve-row">'
-                f'<td colspan="3" class="subspec-preserve-note">{preserve_note}</td>'
+                '<tr class="subspec-repair-row">'
+                f'<td colspan="3" class="subspec-repair-note">{combined_note}</td>'
                 "</tr>"
             )
-            inserted_preserve_header = True
             just_inserted_header = True
+        else:
+            if has_repair and "repair" in roles and not inserted_repair_header:
+                rows_html.append(
+                    '<tr class="subspec-repair-row">'
+                    f'<td colspan="3" class="subspec-repair-note">{repair_note}</td>'
+                    "</tr>"
+                )
+                inserted_repair_header = True
+                just_inserted_header = True
+            elif has_repair and has_protect and "repair" not in roles and not inserted_preserve_header:
+                rows_html.append(
+                    '<tr class="subspec-preserve-row">'
+                    f'<td colspan="3" class="subspec-preserve-note">{preserve_note}</td>'
+                    "</tr>"
+                )
+                inserted_preserve_header = True
+                just_inserted_header = True
 
-        badge = (
-            '<span class="rule-role-icon repair">✗</span>'
-            if role == "repair"
-            else '<span class="rule-role-icon protect">✓</span>'
-        )
-        pfxs = rule.get("prefixes") or []
         reqs = rule.get(lang) or []
-        pfx_lines = "<br>".join(f"{badge}{highlight_translation_text(p, is_output=False)}" for p in pfxs)
+        pfx_lines = "<br>".join(
+            f"{REPAIR_ICON_HTML if r_role == 'repair' else PROTECT_ICON_HTML}{highlight_translation_text(p, is_output=False)}"
+            for r_role, p in rule["_tagged_pfxs"]
+        )
         req_lines = "<br>".join(highlight_translation_text(x, is_output=True) for x in reqs)
         obj_label = rule.get("objectLabel")
         obj_hdr = f'<div class="joint-obj-tag">{obj_label}</div>' if obj_label else ""
         row_cls = ' class="subspec-row-sep"' if (idx > 0 and not just_inserted_header) else ""
+        v_cls = ' subspec-vcenter' if len(rule["_tagged_pfxs"]) > 1 and len(reqs) == 1 else ""
         rows_html.append(
             f"<tr{row_cls}>"
             f'<td class="subspec-pfx">{pfx_lines}</td>'
-            f'<td class="subspec-arrow">&rarr;</td>'
-            f'<td class="subspec-req">{obj_hdr}{req_lines}</td>'
+            f'<td class="subspec-arrow{v_cls}">&rarr;</td>'
+            f'<td class="subspec-req{v_cls}">{obj_hdr}{req_lines}</td>'
             f"</tr>"
         )
     return f'<table class="subspec-table">{"".join(rows_html)}</table>' if rows_html else ""
@@ -420,7 +544,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Explainable Network Configuration Repair via Subspecifications - User Study</title>
+    <title>Explainable Network Configuration Repair via Functional Subspecifications - User Study</title>
     <style>
         * {
             margin: 0;
@@ -430,9 +554,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         body {
             font-family: 'Times New Roman', Times, serif;
-            line-height: 1.6;
-            color: #333;
-            background-color: #f5f5f5;
+            line-height: 1.55;
+            color: #2c3e50;
+            background-color: #f3f5f9;
             font-size: 16px;
             font-weight: 525;
         }
@@ -440,45 +564,76 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .container {
             max-width: 1600px;
             margin: 0 auto;
-            padding: 20px;
+            padding: 14px 20px 24px 20px;
         }
 
         .header {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 16px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 30px;
+            padding: 12px 156px;
             border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.18);
             position: relative;
         }
 
         .header h1 {
-            font-size: 2.2em;
-            margin-bottom: 10px;
+            font-size: 1.42em;
+            line-height: 1.28;
+            letter-spacing: -0.2px;
+            margin: 0;
+        }
+
+        .header-status-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 22px;
+            margin-top: 7px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.24);
+            font-size: 0.95em;
+            line-height: 1.28;
+        }
+
+        .progress-text {
+            font-weight: 700;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 2px 12px;
+            border-radius: 12px;
+        }
+
+        .timer {
+            font-weight: 700;
+            color: #fff8dc;
+            font-variant-numeric: tabular-nums;
         }
 
         .language-switcher {
             position: absolute;
-            bottom: 20px;
-            right: 20px;
+            top: 50%;
+            right: 14px;
+            transform: translateY(-50%);
             display: flex;
-            gap: 10px;
+            gap: 8px;
         }
 
         .fixed-bar-toggle-btn {
             position: absolute;
-            bottom: 20px;
-            right: 20px;
+            top: 50%;
+            right: 14px;
+            transform: translateY(-50%);
             background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.3);
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
             color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
+            padding: 5px 13px;
+            border-radius: 16px;
             cursor: pointer;
-            transition: all 0.3s ease;
-            font-size: 14px;
+            transition: all 0.25s ease;
+            font-size: 13px;
             font-weight: bold;
             white-space: nowrap;
             display: none;
@@ -489,72 +644,53 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .lang-btn {
             background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.3);
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
             color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
+            padding: 5px 13px;
+            border-radius: 16px;
             cursor: pointer;
-            transition: all 0.3s ease;
-            font-size: 14px;
+            transition: all 0.25s ease;
+            font-size: 13px;
             font-weight: bold;
         }
 
         .lang-btn:hover { background: rgba(255, 255, 255, 0.3); }
         .lang-btn.active { background: white; color: #667eea; border-color: white; }
 
-        .progress-bar {
-            background: white;
-            margin-bottom: 30px;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        .progress-info {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .progress-text { font-size: 1.1em; font-weight: bold; color: #667eea; }
-        .timer { font-size: 1.1em; font-weight: bold; color: #e74c3c; }
-
-        .progress-bar-fill {
-            width: 100%;
-            height: 8px;
-            background: #e9ecef;
-            border-radius: 4px;
-            overflow: hidden;
-        }
-
-        .progress-bar-progress {
-            height: 100%;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-            border-radius: 4px;
-            transition: width 0.3s ease;
+        @media (max-width: 960px) {
+            .header { padding: 10px 16px; }
+            .language-switcher, .fixed-bar-toggle-btn {
+                position: static;
+                transform: none;
+                justify-content: center;
+                margin-top: 6px;
+            }
         }
 
         .section {
             background: white;
-            margin-bottom: 20px;
-            padding: 20px;
+            margin-bottom: 16px;
+            padding: 15px 18px;
             border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
         }
 
         .question-layout {
             display: grid;
             grid-template-columns: 1fr 1fr;
             grid-template-rows: auto auto;
-            gap: 20px;
-            margin-bottom: 30px;
+            gap: 16px;
+            margin-bottom: 20px;
         }
 
-        .panel-topology { grid-column: 1; grid-row: 1; }
+        .question-layout > .section {
+            margin-bottom: 0;
+        }
+
+        .panel-topology { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; }
         .panel-specification { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; }
         .panel-config { grid-column: 1; grid-row: 2; }
-        .panel-questions { grid-column: 2; grid-row: 2; }
+        .panel-questions { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; }
 
         @media (max-width: 1200px) {
             .question-layout { grid-template-columns: 1fr; grid-template-rows: auto; }
@@ -563,10 +699,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .section h2 {
             color: #667eea;
-            margin-bottom: 16px;
-            font-size: 1.5em;
+            margin-bottom: 13px;
+            font-size: 1.26em;
+            line-height: 1.28;
             border-bottom: 2px solid #667eea;
-            padding-bottom: 10px;
+            padding-bottom: 7px;
+            min-height: 34px;
+            display: flex;
+            align-items: center;
         }
 
         /* Inline Topology + Concrete/Symbolic RIB SVG & interactive prefix highlight */
@@ -574,92 +714,102 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 10px;
         }
 
         .rib-mode-toggle-btn {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            font-size: 13px;
-            font-weight: 600;
-            padding: 4px 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 3px 11px;
             border-radius: 6px;
-            border: 1.5px solid #667eea;
-            background: #f4f6ff;
-            color: #4b5fd1;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
             cursor: pointer;
             transition: all 0.18s ease;
             white-space: nowrap;
-            line-height: 1.3;
+            line-height: 1.28;
         }
 
         .rib-mode-toggle-btn:hover {
-            background: #e8ecff;
+            background: #eef2ff;
+            border-color: #93a3f8;
+            color: #4355c8;
         }
 
         .rib-mode-toggle-btn.active {
             background: #667eea;
             color: #ffffff;
             border-color: #5568d8;
-            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.28);
+            box-shadow: 0 2px 5px rgba(102, 126, 234, 0.25);
         }
 
-        .topology-image { text-align: center; margin: 6px 0; }
+        .topology-image {
+            text-align: center;
+            margin: 2px 0;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
         .topology-image svg.topo-svg-inline { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
         .topo-svg-inline .rib-layer-symbolic { display: none; }
         .topo-svg-inline.symbolic-mode .rib-layer-concrete { display: none; }
         .topo-svg-inline.symbolic-mode .rib-layer-symbolic { display: inline; }
         .topo-svg-inline .svg-pfx-row { cursor: pointer; transition: opacity 0.18s ease; }
-        .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg { fill: #fff8d6 !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-dimmed { opacity: 0.34; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-violated .rib-cell-bg { fill: #ffe9e6 !important; }
+        .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg { fill: #fffbed !important; }
+        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-dimmed { opacity: 0.36; }
+        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-violated .rib-cell-bg { fill: #fff3f1 !important; }
         .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-violated .rib-row-outline { stroke: #d32f2f !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-intact .rib-cell-bg { fill: #e8f7ec !important; }
+        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-intact .rib-cell-bg { fill: #f2fbf5 !important; }
         .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-intact .rib-row-outline { stroke: #2e7d32 !important; }
-        .topo-svg-inline .rib-cell-bg.rib-cell-sym-diff { fill: #ffe69c !important; }
-        .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-sym-diff { fill: #ffdc73 !important; }
-        .topo-svg-inline .rib-cell-bg.rib-cell-added-diff { fill: #d4f5dd !important; }
-        .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-added-diff { fill: #bcefc9 !important; }
-        .topo-svg-inline .rib-cell-bg.rib-cell-deleted-diff { fill: #ffdada !important; }
-        .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-deleted-diff { fill: #ffc4c4 !important; }
+        .topo-svg-inline .rib-cell-bg.rib-cell-sym-diff { fill: #fff6db !important; }
+        .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-sym-diff { fill: #ffefc2 !important; }
+        .topo-svg-inline .rib-cell-bg.rib-cell-added-diff { fill: #eefbf2 !important; }
+        .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-added-diff { fill: #dff7e6 !important; }
+        .topo-svg-inline .rib-cell-bg.rib-cell-deleted-diff { fill: #fff0f0 !important; }
+        .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-deleted-diff { fill: #ffe2e2 !important; }
 
         .specification-text {
             font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
-            font-size: 16.5px;
+            font-size: 16px;
             font-weight: 400;
-            line-height: 1.55;
+            line-height: 1.46;
             color: #2b2b2b;
-            margin-bottom: 14px;
+            margin-top: 2px;
+            margin-bottom: 12px;
         }
 
         .spec-prop-table {
             border-collapse: separate;
-            border-spacing: 0 14px;
+            border-spacing: 0 12px;
             width: 100%;
-            margin-top: -6px;
+            margin: -6px 0;
         }
 
         .spec-prop-pfxs {
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 700;
             letter-spacing: 0;
             color: #1e293b;
             white-space: nowrap;
             vertical-align: middle;
-            padding: 2px 14px 2px 0;
+            padding: 3px 14px 3px 0;
             width: 1%;
-            line-height: 1.5;
+            line-height: 1.42;
         }
 
         .spec-prop-desc {
             font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
-            font-size: 16.5px;
+            font-size: 16px;
             font-weight: 400;
             color: #2b2b2b;
             vertical-align: middle;
             padding: 3px 0 3px 14px;
             border-left: 2px solid #94a3b8;
-            line-height: 1.55;
+            line-height: 1.48;
         }
 
         .spec-neg {
@@ -674,24 +824,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             left: 50%;
             right: 0;
             background: white;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
             z-index: 999;
             opacity: 0;
             visibility: hidden;
             transform: translateY(-100%);
             transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
-            padding: 8px 20px;
+            padding: 8px 18px;
             border-bottom: 2px solid #667eea;
             border-left: 2px solid #667eea;
+            border-bottom-left-radius: 8px;
         }
 
         .fixed-top-bar.visible { opacity: 1; visibility: visible; transform: translateY(0); }
         .fixed-topology-mini svg { width: 100%; max-width: 100%; height: auto; display: block; }
         .fixed-question-instruction {
             font-family: 'Times New Roman', Times, serif;
-            font-size: 16px;
+            font-size: 14.5px;
             font-weight: 525;
-            line-height: 1.4;
+            line-height: 1.35;
             color: #333;
             margin-top: 4px;
         }
@@ -704,8 +855,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .island-inspector {
             width: 100%;
             margin-top: auto;
+            padding-top: 10px;
             margin-bottom: 0;
-            padding: 0;
             background: transparent;
             border: none;
         }
@@ -713,7 +864,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .island-rows {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
             width: 100%;
         }
 
@@ -721,9 +872,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             width: 100%;
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 10px 14px;
-            border-radius: 9px;
+            gap: 10px;
+            padding: 6px 12px;
+            border-radius: 8px;
             cursor: pointer;
             transition: all 0.18s ease;
         }
@@ -766,24 +917,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .island-row-label {
             font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
-            font-size: 16.5px;
+            font-size: 14.5px;
             font-weight: 700;
             color: #1e293b;
-            width: 146px;
+            width: 130px;
             flex-shrink: 0;
             white-space: nowrap;
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 6px;
         }
 
         html[lang="zh"] .island-row-label {
-            width: 102px;
+            width: 92px;
         }
 
         .island-color-swatch {
-            width: 14px;
-            height: 14px;
+            width: 13px;
+            height: 13px;
             border-radius: 3px;
             flex-shrink: 0;
         }
@@ -801,28 +952,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .prefix-pills {
             flex: 1;
             display: grid;
-            grid-template-columns: repeat(3, minmax(150px, 174px));
-            gap: 8px;
+            grid-template-columns: repeat(3, minmax(140px, 166px));
+            gap: 9px;
             align-items: center;
         }
 
         @media (max-width: 640px) {
             .island-row { flex-direction: column; align-items: flex-start; }
-            .prefix-pills { width: 100%; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+            .prefix-pills { width: 100%; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
         }
 
         .prefix-pill {
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 700;
+            line-height: 1.28;
             letter-spacing: 0;
             width: 100%;
-            padding: 4px 10px;
-            border-radius: 7px;
+            padding: 3px 9px;
+            border-radius: 6px;
             display: inline-flex;
             align-items: center;
             justify-content: flex-start;
-            gap: 6px;
+            gap: 5px;
             background: white;
             white-space: nowrap;
         }
@@ -845,22 +997,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             font-size: 12px;
         }
 
-        /* Config Legend (exact SpecLens style with Blue Prefix Group 1 & Purple Prefix Group 2) */
+        /* Config Legend (compact single-row bar with balanced cushion) */
         .config-legend {
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 8px;
-            padding: 12px 15px;
-            margin: 10px 0;
-            font-size: 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            padding: 6px 12px;
+            margin: 0 0 11px 0;
+            font-size: 12.5px;
+            line-height: 1.3;
         }
 
-        .legend-items { display: flex; flex-wrap: wrap; gap: 15px; }
-        .legend-item { display: flex; align-items: center; gap: 8px; }
-        .legend-color { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #ddd; }
-        .legend-color.route-map { background: transparent; border: 2px solid #e65100; }
-        .legend-color.prefix-list { background: transparent; border: 2px solid #1565c0; }
-        .legend-color.community-list { background: transparent; border: 2px solid #2e7d32; }
+        .legend-items { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; }
+        .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: #334155; }
+        .legend-color { width: 13px; height: 13px; border-radius: 3px; border: 1px solid #d1d5db; flex-shrink: 0; }
+        .legend-color.route-map { background: transparent; border: 1.8px solid #e65100; }
+        .legend-color.prefix-list { background: transparent; border: 1.8px solid #1565c0; }
+        .legend-color.community-list { background: transparent; border: 1.8px solid #2e7d32; }
         .legend-color.island-blue { background: #B8DCF9; }
         .legend-color.island-purple { background: #E2C0E8; }
         .legend-color.func-level {
@@ -937,46 +1090,113 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             stroke-dasharray: 4 3;
         }
 
-        /* Collapsible Config Sections (exact SpecLens style) */
-        .config-collapsible {
-            margin: 5px 0;
-            border: 1px solid #9e9e9e;
-            border-radius: 8px;
-            overflow: hidden;
-            scroll-margin-top: 20px;
-        }
-
-        .config-header {
-            background: #f8f9fa;
-            padding: 8px 20px;
-            cursor: pointer;
+        /* Compact Router Buttons on Right of Core Configuration Heading + Zero-Header Expanded Config Blocks */
+        .panel-config h2.config-heading {
             display: flex;
             align-items: center;
-            transition: background-color 0.3s ease;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
-        .config-header:hover { background: #e9ecef; }
+        .config-router-tabs {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0 0 0 auto;
+            flex-shrink: 0;
+        }
+
+        .config-router-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 3px 10px;
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 12.5px;
+            font-weight: 700;
+            line-height: 1.28;
+            color: #475569;
+            white-space: nowrap;
+            transition: all 0.18s ease;
+        }
+
+        .config-router-tab:hover {
+            background: #eef2ff;
+            border-color: #93a3f8;
+            color: #4355c8;
+        }
+
+        .config-router-tab.expanded {
+            background: #667eea;
+            border-color: #5568d8;
+            color: #ffffff;
+            box-shadow: 0 2px 5px rgba(102, 126, 234, 0.25);
+        }
 
         .config-caret {
-            margin-right: 10px;
-            transition: transform 0.3s ease;
-            font-size: 14px;
-            color: #666;
+            transition: transform 0.2s ease;
+            font-size: 9.5px;
+            color: currentColor;
             display: inline-block;
+            line-height: 1;
         }
 
         .config-caret.expanded { transform: rotate(90deg); }
-        .config-title { font-weight: bold; font-size: 1.1em; color: #333; }
+        .config-title { font-weight: 700; font-size: 12.5px; color: inherit; }
+
+        .config-collapsible {
+            display: none;
+            position: relative;
+            margin: 8px 0 0 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+            scroll-margin-top: 20px;
+            background: white;
+        }
+
+        .config-collapsible.expanded {
+            display: block;
+        }
+
+        .config-floating-tag {
+            position: absolute;
+            top: 7px;
+            right: 9px;
+            z-index: 4;
+            padding: 2px 9px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.35;
+            color: #475569;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .config-floating-tag:hover {
+            background: #e2e8f0;
+            color: #1e293b;
+            border-color: #94a3b8;
+        }
 
         .config-content {
             background: white;
-            padding: 15px 10px 15px 16px;
+            padding: 10px 12px 10px 14px;
             display: none;
-            border-top: 1px solid #9e9e9e;
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 15px;
+            font-size: 13.5px;
             font-weight: 525;
-            line-height: 1.5;
+            line-height: 1.46;
             color: #222;
             overflow-x: auto;
             text-align: left;
@@ -1002,7 +1222,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .config-line {
             margin: 0 !important;
             padding: 0 4px !important;
-            line-height: 1.5 !important;
+            line-height: 1.46 !important;
             display: block;
             white-space: pre;
             border-radius: 2px;
@@ -1150,18 +1370,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             position: fixed;
             background: #eeeeee;
             color: #9e9e9e;
-            padding: 14px 18px;
+            padding: 13px 18px;
             border-radius: 10px;
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
             font-size: 13.5px;
             font-weight: 600;
-            max-width: 780px;
+            max-width: 880px;
             z-index: 1000;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
-            line-height: 1.45;
+            line-height: 1.42;
             border: 1px solid #9e9e9e;
         }
 
@@ -1206,14 +1426,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .rule-role-icon {
-            display: inline-block;
-            width: 16px;
+            display: inline-flex;
+            align-items: center;
+            width: 17px;
             font-family: sans-serif;
             font-weight: 900;
+            position: relative;
+            vertical-align: middle;
         }
 
-        .rule-role-icon.repair { color: #d32f2f; }
+        .rule-role-icon.repair { color: #d97706; }
         .rule-role-icon.protect { color: #2e7d32; }
+
+        .repair-wrench-svg {
+            width: 13px;
+            height: 13px;
+            stroke: currentColor;
+            stroke-width: 2.35;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .copy-only-glyph {
+            font-size: 0;
+            line-height: 0;
+            opacity: 0;
+            position: absolute;
+            pointer-events: none;
+        }
 
         .subspec-table {
             border-collapse: collapse;
@@ -1247,19 +1490,49 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             padding-bottom: 6px;
         }
 
+        .subspec-table tr.subspec-repair-row td.subspec-repair-note .rule-role-icon,
+        .subspec-table tr.subspec-preserve-row td.subspec-preserve-note .rule-role-icon {
+            width: auto;
+            margin: 0 1px;
+        }
+
         .subspec-table.inout-3col .subspec-pfx {
-            padding-right: 18px !important;
+            padding-right: 16px !important;
         }
 
         .subspec-in {
             color: #000;
             white-space: nowrap;
-            padding-right: 20px !important;
+            padding-right: 10px !important;
+        }
+
+        .subspec-inout-arrow {
+            color: #666;
+            white-space: nowrap;
+            vertical-align: middle !important;
+            padding-left: 0 !important;
+            padding-right: 12px !important;
+        }
+
+        .subspec-req.subspec-req-centered,
+        .subspec-table td.subspec-vcenter {
+            vertical-align: middle !important;
         }
 
         .subspec-table tr.subspec-row-sep td {
             border-top: 1px dashed #c4c4c4;
             padding-top: 7px;
+        }
+
+        .subspec-table tr.subspec-repair-row td.subspec-repair-note {
+            padding-top: 5px;
+            padding-bottom: 2px !important;
+            color: #444;
+        }
+
+        .subspec-table:not(.inout-3col) tr.subspec-repair-row td.subspec-repair-note {
+            padding-top: 0;
+            padding-bottom: 3px !important;
         }
 
         .subspec-table tr.subspec-preserve-row td.subspec-preserve-note {
@@ -1315,38 +1588,39 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             transform: var(--arrow-transform, translateX(-50%));
         }
 
-        /* Question & Options (exact SpecLens style) */
+        /* Question & Options (harmonious outer/inner frame & vertical rhythm) */
         .question-text {
-            font-family: 'Times New Roman', Times, serif;
-            font-size: 17px;
+            font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
+            font-size: 15.5px;
             font-weight: 525;
-            margin-bottom: 20px;
-            line-height: 1.4;
-            color: #333;
+            margin-bottom: 12px;
+            line-height: 1.44;
+            color: #2c3e50;
         }
 
-        .question-options { margin-top: 15px; }
+        .question-options { margin-top: 4px; }
 
         .option-item {
             display: flex;
             align-items: center;
-            margin: 15px 0;
-            padding: 15px;
-            background: white;
+            margin: 11px 0;
+            padding: 7px 9px 7px 12px;
+            background: #ffffff;
             border-radius: 8px;
-            border: 2px solid #e9ecef;
+            border: 1.5px solid #e2e8f0;
             cursor: pointer;
-            transition: all 0.22s ease;
+            transition: all 0.2s ease;
         }
 
         .option-item:hover {
-            border-color: #c5cee8;
+            border-color: #b8c4ea;
+            background: #fcfdff;
         }
 
         .option-item.option-preview-active {
             border-color: #667eea;
-            background: #f8f9ff;
-            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.16);
+            background: #f6f8ff;
+            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.15);
         }
 
         .option-item.option-preview-active .config-reference {
@@ -1356,7 +1630,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .option-item input[type="checkbox"] {
-            margin-right: 15px;
+            margin-right: 12px;
             transform: scale(1.2);
             accent-color: #667eea;
             cursor: pointer;
@@ -1367,19 +1641,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .option-diff-content {
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 15px;
+            font-size: 13.5px;
             font-weight: 525;
-            line-height: 1.5;
+            line-height: 1.46;
             background: white;
-            border: 1px solid #9e9e9e;
-            border-radius: 4px;
-            padding: 10px;
-            margin: 5px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 8px 11px;
+            margin: 0;
             color: #222;
             overflow-x: auto;
         }
 
         .diff-line { white-space: pre; display: block; }
+        .diff-line.diff-spacer { height: 8px; line-height: 8px; }
         .diff-removed { color: #C73E3E !important; }
         .diff-removed *:not(.config-field) { color: #C73E3E !important; }
         .diff-added { color: #388E3C !important; }
@@ -1400,109 +1675,147 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             text-decoration-thickness: 2px;
         }
 
-        .user-notes {
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 8px;
-            padding: 20px;
-            margin: 20px 0;
-        }
-
-        .user-notes h4 { color: #667eea; margin-bottom: 12px; font-size: 1.2em; font-weight: bold; }
-        .user-notes textarea {
+        .user-notes-input {
+            display: block;
             width: 100%;
-            min-height: 110px;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-family: 'Times New Roman', Times, serif;
-            font-size: 16px;
+            min-height: 62px;
+            height: 66px;
+            margin: 14px 0 0 0;
+            padding: 9px 13px;
+            border: 1.5px solid #d8dee9;
+            border-radius: 8px;
+            background: #f9fafc;
+            font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
+            font-size: 15px;
+            line-height: 1.45;
+            color: #2c3e50;
             resize: vertical;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
         }
 
-        .btn-container { display: flex; justify-content: center; gap: 20px; margin-top: 25px; width: 100%; }
+        .user-notes-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .user-notes-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+        }
+
+        .btn-container { display: flex; justify-content: center; gap: 16px; margin-top: 16px; width: 100%; }
+        .panel-questions .btn-container { margin-top: 16px; }
+        .panel-questions .btn { padding: 12px 26px; font-size: 1.05em; }
         .btn-container .btn { width: 100%; flex: 1; }
 
         .btn, .submit-survey-btn {
-            padding: 15px 30px;
-            font-size: 1.1em;
+            padding: 13px 28px;
+            font-size: 1.05em;
             border-radius: 8px;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.25s ease;
             border: none;
             font-weight: bold;
         }
 
         .btn-primary, .submit-survey-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
-        .btn-primary:hover, .submit-survey-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3); }
-        .btn-secondary { background: #6c757d; color: white; }
+        .btn-primary:hover, .submit-survey-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.28); }
+        .btn-secondary { background: #64748b; color: white; }
+        .btn-secondary:hover { background: #475569; transform: translateY(-1px); }
 
         /* Start screen */
-        .start-screen { text-align: center; padding: 40px 20px; }
+        .start-screen { text-align: center; padding: 18px 12px 28px 12px; }
         .start-info {
             background: white;
             border-radius: 10px;
-            padding: 30px;
-            margin: 20px auto;
-            max-width: 900px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 26px 32px;
+            margin: 8px auto;
+            max-width: 780px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
             text-align: left;
         }
-        .start-info h3 { color: #667eea; margin-bottom: 15px; font-size: 1.3em; }
+        .start-info h3 {
+            color: #667eea;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #667eea;
+            font-size: 1.26em;
+        }
         .start-info ul { list-style: none; padding: 0; }
-        .start-info li { padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+        .start-info li { padding: 10px 0; border-bottom: 1px solid #f1f5f9; line-height: 1.55; color: #334155; }
+        .start-info li:last-child { border-bottom: none; }
         .start-info li::before { content: "✓ "; color: #27ae60; font-weight: bold; margin-right: 8px; }
+        .start-info .btn-container { margin-top: 22px; }
+        .start-info .btn-container .btn { max-width: 240px; }
 
         /* Completion & Answer Review & SUS */
-        .completion-screen { padding: 25px 15px; }
-        .completion-description { text-align: center; margin-bottom: 25px; }
-        .completion-description h2 { color: #667eea; font-size: 2.3em; margin-bottom: 15px; }
-        .completion-text { font-size: 20px; color: #495057; line-height: 1.5; }
-        .completion-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .completion-screen { padding: 4px 0 20px 0; }
+        .completion-description {
+            text-align: center;
+            background: white;
+            border-radius: 10px;
+            padding: 20px 26px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+        }
+        .completion-description h2 { color: #667eea; font-size: 1.55em; margin-bottom: 8px; }
+        .completion-text { font-size: 16px; color: #475569; line-height: 1.58; }
+        .completion-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         @media (max-width: 1200px) { .completion-layout { grid-template-columns: 1fr; } }
-        .completion-card { background: white; border-radius: 14px; padding: 26px; box-shadow: 0 6px 24px rgba(0,0,0,0.08); }
-        .completion-card h3 { color: #2c3e50; font-size: 1.35em; margin-bottom: 18px; text-align: center; }
-        .sus-scale-legend { background: #f8f9fa; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; }
+        .completion-card { background: white; border-radius: 10px; padding: 20px 24px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+        .completion-card h3 {
+            color: #667eea;
+            font-size: 1.24em;
+            padding-bottom: 7px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #667eea;
+            text-align: left;
+        }
+        .sus-scale-legend { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; }
         .sus-likert-labels, .sus-likert-scale { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; gap: 6px; }
-        .sus-likert-labels span { font-size: 12.5px; color: #555; font-weight: 600; }
-        .sus-question { padding: 10px 8px; border-bottom: 1px solid #f0f0f0; }
-        .sus-question label { display: block; margin-bottom: 8px; font-weight: 600; color: #2c3e50; }
-        .sus-likert-option input[type="radio"] { transform: scale(1.2); accent-color: #667eea; cursor: pointer; }
+        .sus-likert-labels span { font-size: 12px; color: #475569; font-weight: 600; }
+        .sus-question { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; font-size: 15px; }
+        .sus-question label { display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; }
+        .sus-likert-option input[type="radio"] { transform: scale(1.18); accent-color: #667eea; cursor: pointer; }
         .survey-question { margin-bottom: 16px; }
-        .survey-question label { display: block; font-weight: 600; margin-bottom: 8px; color: #2c3e50; }
-        .survey-question textarea { width: 100%; min-height: 105px; padding: 12px; border: 2px solid #e9ecef; border-radius: 8px; font-family: inherit; resize: vertical; }
+        .survey-question label { display: block; font-weight: 600; margin-bottom: 8px; color: #2c3e50; font-size: 15.5px; }
+        .survey-question textarea { width: 100%; min-height: 110px; padding: 11px 13px; border: 1.5px solid #d8dee9; border-radius: 8px; font-family: inherit; font-size: 15px; resize: vertical; background: #f9fafc; }
+        .survey-question textarea:focus { outline: none; border-color: #667eea; background: #ffffff; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12); }
         .completion-buttons { display: flex; gap: 12px; margin-top: 18px; }
         .completion-buttons button { flex: 1; }
 
-        .answer-navigation-container { background: white; margin-bottom: 24px; padding: 18px 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); }
+        .answer-navigation-container { background: white; margin-bottom: 16px; padding: 11px 18px; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
         .answer-navigation-row { display: flex; justify-content: space-between; align-items: center; }
-        .answer-nav-buttons { display: flex; gap: 12px; }
+        .answer-nav-buttons { display: flex; gap: 10px; }
+        .answer-nav-buttons .btn { padding: 8px 18px; font-size: 0.95em; border-radius: 7px; }
         .answer-page { display: none; }
         .answer-page.active { display: block; }
         .answer-option-checkmark {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 22px; height: 22px; margin-right: 12px; font-weight: bold; border-radius: 4px; color: white; flex-shrink: 0;
+            width: 22px; height: 22px; margin-right: 12px; font-weight: bold; border-radius: 5px; color: white; flex-shrink: 0;
         }
-        .answer-option-checkmark.correct { background: #4caf50; }
-        .answer-option-checkmark.incorrect { background: #f44336; }
+        .answer-option-checkmark.correct { background: #16a34a; }
+        .answer-option-checkmark.incorrect { background: #dc2626; }
         .answer-explanation {
-            background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px;
-            padding: 20px; margin-top: 20px; font-size: 17px; line-height: 1.5; white-space: pre-line;
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+            padding: 15px 18px; margin-top: 14px; font-size: 15.5px; line-height: 1.55; white-space: pre-line; color: #2c3e50;
         }
-        .answer-explanation h4 { color: #667eea; margin-bottom: 12px; font-size: 1.2em; }
+        .answer-explanation h4 { color: #667eea; margin-bottom: 8px; font-size: 1.12em; }
         .answer-explanation code {
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 15px;
-            background: #eef1f6;
+            font-size: 13.5px;
+            background: #eef2f7;
             padding: 1px 5px;
-            border-radius: 3px;
+            border-radius: 4px;
         }
 
-        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); }
-        .modal-content { background: white; margin: 15% auto; padding: 30px; border-radius: 10px; width: 90%; max-width: 500px; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
-        .modal h3 { color: #667eea; margin-bottom: 20px; font-size: 1.5em; }
-        .modal p { margin-bottom: 25px; line-height: 1.6; }
-        .modal-buttons { display: flex; justify-content: center; gap: 15px; }
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.45); }
+        .modal-content { background: white; margin: 12% auto; padding: 26px 28px; border-radius: 10px; width: 90%; max-width: 460px; text-align: center; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); }
+        .modal h3 { color: #667eea; margin-bottom: 14px; font-size: 1.35em; }
+        .modal p { margin-bottom: 22px; line-height: 1.55; color: #475569; font-size: 15.5px; }
+        .modal-buttons { display: flex; justify-content: center; gap: 12px; }
+        .modal-buttons .btn { padding: 10px 22px; font-size: 0.98em; }
         .netlify-form-hidden { display: none; }
     </style>
 </head>
@@ -1534,18 +1847,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     <div class="container">
         <div class="header">
-            <div class="language-switcher" id="langSwitcher">
-                <button class="lang-btn" id="lang-en" onclick="switchLanguage('en')">English</button>
-                <button class="lang-btn" id="lang-zh" onclick="switchLanguage('zh')">中文</button>
-            </div>
-            <button class="fixed-bar-toggle-btn active" id="fixedBarToggleBtn" onclick="toggleFixedBar()">
-                <span id="fixedBarToggleText">Hide Fixed Bar</span>
-            </button>
-            <h1 id="header-title">Explainable Network Configuration Repair via Subspecifications - User Study</h1>
-        </div>
-
-        <div class="progress-bar" id="progressBarContainer" style="display: none;">
-            <div class="progress-info">
+            <h1 id="header-title">Explainable Network Configuration Repair via Functional Subspecifications - User Study</h1>
+            <div class="header-status-row" id="progressBarContainer" style="display: none;">
                 <div class="progress-text">
                     <span id="progressLabel">Question</span> <span id="currentQuestion">1</span> / <span id="totalQuestionsNum">2</span>
                 </div>
@@ -1554,9 +1857,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     <span id="currentQuestionLabel">Current Question</span>: <span id="questionTimer">00:00</span>
                 </div>
             </div>
-            <div class="progress-bar-fill">
-                <div class="progress-bar-progress" id="progressBar" style="width: 50%"></div>
+            <div class="language-switcher" id="langSwitcher">
+                <button class="lang-btn" id="lang-en" onclick="switchLanguage('en')">English</button>
+                <button class="lang-btn" id="lang-zh" onclick="switchLanguage('zh')">中文</button>
             </div>
+            <button class="fixed-bar-toggle-btn active" id="fixedBarToggleBtn" onclick="toggleFixedBar()">
+                <span id="fixedBarToggleText">Hide Fixed Bar</span>
+            </button>
         </div>
 
         <div id="testContent"></div>
@@ -1597,7 +1904,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         const textConstants = {
             'en': {
-                title: 'Explainable Network Configuration Repair via Subspecifications - User Study',
+                title: 'Explainable Network Configuration Repair via Functional Subspecifications - User Study',
                 progress: 'Question',
                 totalTimeLabel: 'Total Time',
                 currentQuestionLabel: 'Current Question',
@@ -1661,6 +1968,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 surveyQuestion2Placeholder: 'Please describe how our tool is helpful...',
                 complete: 'Complete',
                 submitted: 'Submitted ✓',
+                submitSuccessMsg: '✅ Responses submitted successfully! Thank you for your participation.',
                 susValidationTitle: '⚠️ SUS Questions Required',
                 susValidationText: 'Please answer all 10 System Usability Scale questions before completing the survey.'
             },
@@ -1729,6 +2037,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 surveyQuestion2Placeholder: '请描述我们的工具是如何帮助的...',
                 complete: '完成',
                 submitted: '已提交 ✓',
+                submitSuccessMsg: '✅ 数据已成功提交！感谢您的参与。',
                 susValidationTitle: '⚠️ 需要完成SUS问题',
                 susValidationText: '请完成所有10个系统可用性量表问题后再提交调查。'
             }
@@ -1832,7 +2141,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             startTimer();
             document.getElementById('langSwitcher').style.display = 'none';
             document.getElementById('fixedBarToggleBtn').style.display = 'inline-block';
-            document.getElementById('progressBarContainer').style.display = 'block';
+            document.getElementById('progressBarContainer').style.display = 'flex';
             showQuestion(0);
         }
 
@@ -1938,25 +2247,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 const entries = [];
                 let w1 = 0, w2 = 0;
                 rows.forEach(tr => {
+                    const repairCell = tr.querySelector('.subspec-repair-note');
+                    if (repairCell) {
+                        const rt = (repairCell.innerText || repairCell.textContent || '').trim();
+                        if (rt) entries.push({ kind: 'repair_note', text: rt });
+                        return;
+                    }
                     const preserveCell = tr.querySelector('.subspec-preserve-note');
                     if (preserveCell) {
                         const pt = (preserveCell.innerText || preserveCell.textContent || '').trim();
                         if (pt) entries.push({ kind: 'note', text: pt });
                         return;
                     }
+                    const isHdr = tr.classList.contains('subspec-inout-hdr');
                     const c1 = ((tr.querySelector('.subspec-pfx') || {}).textContent || '').trim();
                     const c2 = ((tr.querySelector('.subspec-in') || {}).textContent || '').trim();
+                    const hasArrow = Boolean(tr.querySelector('.subspec-inout-arrow'));
                     const c3 = ((tr.querySelector('.subspec-req') || {}).textContent || '').trim();
                     w1 = Math.max(w1, c1.length);
                     w2 = Math.max(w2, c2.length);
-                    entries.push({ kind: 'cols', c1, c2, c3 });
+                    entries.push({ kind: 'cols', isHdr, hasArrow, c1, c2, c3 });
                 });
                 entries.forEach(ent => {
-                    if (ent.kind === 'note') {
+                    if (ent.kind === 'repair_note') {
+                        lines.push(ent.text);
+                    } else if (ent.kind === 'note') {
                         lines.push('---------------------');
                         lines.push(ent.text);
                     } else {
-                        const rowStr = `${ent.c1.padEnd(w1 + 2)}${ent.c2.padEnd(w2 + 2)}${ent.c3}`.replace(/\s+$/, '');
+                        const mid = ent.isHdr ? '   ' : (ent.hasArrow ? '→  ' : '   ');
+                        const rowStr = `${ent.c1.padEnd(w1 + 2)}${ent.c2.padEnd(w2 + 2)}${mid}${ent.c3}`.replace(/\s+$/, '');
                         lines.push(rowStr);
                     }
                 });
@@ -1968,6 +2288,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     return (clone.textContent || '').split('\n').map(s => s.trim()).filter(Boolean);
                 };
                 rows.forEach(tr => {
+                    const repairCell = tr.querySelector('.subspec-repair-note');
+                    if (repairCell) {
+                        const rt = (repairCell.innerText || repairCell.textContent || '').trim();
+                        if (rt) lines.push(rt);
+                        return;
+                    }
                     const preserveCell = tr.querySelector('.subspec-preserve-note');
                     if (preserveCell) {
                         const pt = (preserveCell.innerText || preserveCell.textContent || '').trim();
@@ -2111,6 +2437,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             return `<div class="island-inspector"><div class="island-rows">${rowsHtml}</div></div>`;
         }
 
+        function renderRouterTabs(task, prefix) {
+            return task.routers.map((rObj) => {
+                const rName = rObj.router;
+                const blockId = `${prefix}-cfg-${task.taskNum}-${rName}`;
+                const expanded = (rName === 'R3');
+                return `
+                    <button type="button" class="config-router-tab ${expanded ? 'expanded' : ''}" data-router="${rName}" data-target="${blockId}" onclick="toggleConfig('${blockId}')">
+                        <span class="config-caret ${expanded ? 'expanded' : ''}" id="caret-${blockId}">▶</span>
+                        <span class="config-title">${rName}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
         function renderRouterConfigs(task, showSubspecs, prefix) {
             const cat = categorizeTerms(task.highlights);
             const hasAnyJoint = Object.values(task.jointRepairs || {}).some(arr => arr && arr.length > 0);
@@ -2149,11 +2489,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 }).join('');
 
                 return `
-                    <div class="config-collapsible" data-router="${rName}">
-                        <div class="config-header" onclick="toggleConfig('${blockId}')">
-                            <span class="config-caret ${expanded ? 'expanded' : ''}" id="caret-${blockId}">▶</span>
-                            <span class="config-title">${rName}</span>
-                        </div>
+                    <div class="config-collapsible ${expanded ? 'expanded' : ''}" data-router="${rName}">
+                        <button type="button" class="config-floating-tag" onclick="toggleConfig('${blockId}')">${rName}</button>
                         <div class="config-content ${expanded ? 'expanded' : ''}" id="${blockId}">${linesHtml}</div>
                     </div>
                 `;
@@ -2215,10 +2552,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
             const extraHtml = !isReview
                 ? `
-                    <div class="user-notes">
-                        <h4>${texts.userNotes}</h4>
-                        <textarea id="userNotesInput" placeholder="${escapeHtml(texts.userNotesPlaceholder)}"></textarea>
-                    </div>
+                    <textarea class="user-notes-input" id="userNotesInput" rows="2" placeholder="${escapeHtml(texts.userNotesPlaceholder)}"></textarea>
                     <div class="btn-container">
                         <button class="btn btn-primary" onclick="openConfirmNextModal()">${texts.nextQuestion}</button>
                     </div>
@@ -2249,7 +2583,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     </div>
 
                     <div class="section panel-config">
-                        <h2>${showSubspecs ? texts.coreConfigWithSubspecs : texts.coreConfig}</h2>
+                        <h2 class="config-heading">
+                            <span>${showSubspecs ? texts.coreConfigWithSubspecs : texts.coreConfig}</span>
+                            <div class="config-router-tabs">${renderRouterTabs(task, prefix)}</div>
+                        </h2>
                         ${renderRouterConfigs(task, showSubspecs, prefix)}
                     </div>
 
@@ -2358,10 +2695,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     const sec = layoutEl.querySelector(`.config-collapsible[data-router="${rPrefix}"]`);
                     if (sec) {
                         const c = sec.querySelector('.config-content');
-                        const caret = sec.querySelector('.config-caret');
                         if (c && !c.classList.contains('expanded')) {
-                            c.classList.add('expanded');
-                            if (caret) caret.classList.add('expanded');
+                            setRouterBlockExpanded(c.id, true);
                         }
                     }
                 }
@@ -2460,7 +2795,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             currentQuestionIndex = index;
             const showSubspecs = groupConfig[userGroup][index];
             document.getElementById('currentQuestion').textContent = String(index + 1);
-            document.getElementById('progressBar').style.width = `${((index + 1) / TASKS.length) * 100}%`;
+            const pbEl = document.getElementById('progressBar');
+            if (pbEl) pbEl.style.width = `${((index + 1) / TASKS.length) * 100}%`;
             document.getElementById('testContent').innerHTML = buildFourPanelHTML(index, showSubspecs, false);
 
             const task = TASKS[index];
@@ -2477,12 +2813,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             checkScrollStickyBar();
         }
 
-        function toggleConfig(blockId) {
+        function setRouterBlockExpanded(blockId, exp) {
             const content = document.getElementById(blockId);
-            const caret = document.getElementById(`caret-${blockId}`);
             if (!content) return;
-            const exp = content.classList.toggle('expanded');
+            const sec = content.closest('.config-collapsible');
+            const caret = document.getElementById(`caret-${blockId}`);
+            const tab = caret ? caret.closest('.config-router-tab') : null;
+            content.classList.toggle('expanded', exp);
+            if (sec) sec.classList.toggle('expanded', exp);
             if (caret) caret.classList.toggle('expanded', exp);
+            if (tab) tab.classList.toggle('expanded', exp);
+        }
+
+        function toggleConfig(blockId) {
+            hideTooltip();
+            const content = document.getElementById(blockId);
+            if (!content) return;
+            const exp = !content.classList.contains('expanded');
+            setRouterBlockExpanded(blockId, exp);
             const layoutEl = content.closest('.question-layout');
             if (layoutEl) requestAnimationFrame(() => drawJointConnectors(layoutEl));
         }
@@ -2552,10 +2900,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             layoutEl.querySelectorAll('.panel-config .config-collapsible').forEach(sec => {
                 const rName = sec.getAttribute('data-router') || '';
                 const content = sec.querySelector('.config-content');
-                const caret = sec.querySelector('.config-caret');
                 const shouldExpand = touchedRouters.includes(rName);
-                if (content) content.classList.toggle('expanded', shouldExpand);
-                if (caret) caret.classList.toggle('expanded', shouldExpand);
+                if (content) setRouterBlockExpanded(content.id, shouldExpand);
             });
 
             let firstHighlightedEl = null;
@@ -3456,6 +3802,77 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             window.scrollTo(0, 0);
         }
 
+        function downloadDataAsFile(testData) {
+            const blob = new Blob([JSON.stringify(testData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `user-study-data-${userNumber || 'anon'}-${testData.timestamp.replace(/[:.]/g, '-')}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showNetlifySubmitBanner() {
+            const btnWrap = document.querySelector('.completion-buttons');
+            if (!btnWrap || document.getElementById('netlifySubmitSuccess')) return;
+            const msg = document.createElement('div');
+            msg.id = 'netlifySubmitSuccess';
+            msg.style.cssText = 'text-align: center; padding: 12px 16px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; margin-top: 14px; color: #065f46; font-weight: 600; font-size: 15px;';
+            msg.textContent = texts.submitSuccessMsg;
+            btnWrap.insertAdjacentElement('afterend', msg);
+        }
+
+        function submitToNetlify(testData) {
+            if (window.location.protocol === 'file:') {
+                downloadDataAsFile(testData);
+                return;
+            }
+            try {
+                const form = document.querySelector('form[name="user-study-results"]');
+                if (!form) {
+                    downloadDataAsFile(testData);
+                    return;
+                }
+                form.querySelector('input[name="timestamp"]').value = testData.timestamp;
+                form.querySelector('input[name="userGroup"]').value = testData.userGroup;
+                form.querySelector('input[name="language"]').value = testData.language;
+                form.querySelector('input[name="userNumber"]').value = testData.userNumber || '';
+                form.querySelector('input[name="totalTime"]').value = testData.totalTime || '00:00';
+                form.querySelector('input[name="score"]').value = String(testData.score ?? 0);
+                form.querySelector('input[name="totalQuestions"]').value = String(testData.totalQuestions ?? 0);
+                form.querySelector('input[name="questionTimes"]').value = JSON.stringify(testData.questionTimes || []);
+                form.querySelector('input[name="answers"]').value = JSON.stringify(testData.answers || []);
+                form.querySelector('input[name="userNotes"]').value = JSON.stringify(testData.userNotes || []);
+                form.querySelector('input[name="questionCorrectness"]').value = JSON.stringify(testData.questionCorrectness || []);
+                form.querySelector('input[name="surveyQ1"]').value = testData.survey.question1 || '';
+                form.querySelector('input[name="surveyQ2"]').value = testData.survey.question2 || '';
+                form.querySelector('input[name="susTotalScore"]').value = String(testData.sus.totalScore ?? 0);
+                form.querySelector('input[name="susScores"]').value = JSON.stringify(testData.sus.scores || {});
+                form.querySelector('input[name="bot-field"]').value = '';
+
+                const encoded = new URLSearchParams(new FormData(form)).toString();
+                fetch('/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: encoded
+                })
+                .then(resp => {
+                    if (resp.ok) {
+                        showNetlifySubmitBanner();
+                    } else {
+                        downloadDataAsFile(testData);
+                    }
+                })
+                .catch(() => {
+                    downloadDataAsFile(testData);
+                });
+            } catch (_) {
+                downloadDataAsFile(testData);
+            }
+        }
+
         function submitSurvey() {
             const susData = {};
             for (let i = 1; i <= 10; i++) {
@@ -3497,16 +3914,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             btn.disabled = true;
             btn.textContent = texts.submitted;
             btn.style.background = '#28a745';
+            btn.style.cursor = 'not-allowed';
 
-            const blob = new Blob([JSON.stringify(testData, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `user-study-data-${userNumber || 'anon'}-${testData.timestamp.replace(/[:.]/g, '-')}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            submitToNetlify(testData);
         }
 
         document.addEventListener('DOMContentLoaded', () => {

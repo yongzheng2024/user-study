@@ -4,14 +4,15 @@ SpecLoom User-Study Interface & Tasks (Explainable Network Configuration Repair 
 
 ## Quick Start
 
-Open [`interface/generated/index.html`](interface/generated/index.html) directly in a web browser (or serve locally via `python3 -m http.server -d interface/generated 8080`).
+Open [`generated/index.html`](generated/index.html) directly in a web browser (or serve locally via `python3 -m http.server -d generated 8080`).
 
-- Entry page: `interface/generated/index.html`
-- English pages: `interface/generated/groupA_en.html`, `interface/generated/groupB_en.html`
-- Chinese pages: `interface/generated/groupA_zh.html`, `interface/generated/groupB_zh.html`
+- Entry page: `generated/index.html`
+- English pages: `generated/groupA_en.html`, `generated/groupB_en.html`
+- Chinese pages: `generated/groupA_zh.html`, `generated/groupB_zh.html`
+- Netlify publish directory: `generated` (preconfigured in [`netlify.toml`](netlify.toml))
 
 ## Rebuild HTML & Topology SVGs
 
 ```bash
-python3 interface/generate_userstudy_interface.py --refresh-svgs
+python3 generate_userstudy_interface.py --refresh-svgs
 ```

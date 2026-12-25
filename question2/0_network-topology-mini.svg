@@ -1,0 +1,55 @@
+<svg class="topo-svg-mini" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 108">
+<rect x="0" y="0" width="756" height="108" fill="#ffffff" stroke="none" stroke-width="0"/>
+<line x1="204" y1="26.0" x2="242" y2="26.0" stroke="#191919" stroke-width="2.0"/>
+<line x1="204" y1="80.0" x2="242" y2="80.0" stroke="#191919" stroke-width="2.0"/>
+<line x1="279.0" y1="44" x2="279.0" y2="62" stroke="#191919" stroke-width="2.0"/>
+<line x1="316" y1="27.0" x2="392" y2="47" stroke="#191919" stroke-width="2.0"/>
+<line x1="316" y1="79.0" x2="392" y2="59" stroke="#191919" stroke-width="2.0"/>
+<line x1="466" y1="47" x2="540" y2="27.0" stroke="#191919" stroke-width="2.0"/>
+<line x1="466" y1="59" x2="540" y2="79.0" stroke="#191919" stroke-width="2.0"/>
+<rect x="132" y="8" width="72" height="36" fill="#bdd7ff" stroke="#101843" stroke-width="1.35"/>
+<text x="168.0" y="22.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">ISP1</text>
+<text x="168.0" y="38.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 400</text>
+<rect x="132" y="62" width="72" height="36" fill="#a6dfbb" stroke="#101843" stroke-width="1.35"/>
+<text x="168.0" y="76.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">ISP2</text>
+<text x="168.0" y="92.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 500</text>
+<rect x="242" y="8" width="74" height="36" fill="#ffeac7" stroke="#101843" stroke-width="1.9" rx="18" ry="18"/>
+<text x="279.0" y="22.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">R1</text>
+<text x="279.0" y="38.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 100</text>
+<rect x="242" y="62" width="74" height="36" fill="#ffeac7" stroke="#101843" stroke-width="1.9" rx="18" ry="18"/>
+<text x="279.0" y="76.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">R2</text>
+<text x="279.0" y="92.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 200</text>
+<rect x="392" y="35" width="74" height="36" fill="#ffeac7" stroke="#101843" stroke-width="1.9" rx="18" ry="18"/>
+<text x="429.0" y="49.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">R3</text>
+<text x="429.0" y="65.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 300</text>
+<rect x="540" y="8" width="72" height="36" fill="#ffbfbf" stroke="#101843" stroke-width="1.35"/>
+<text x="576.0" y="22.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">C1</text>
+<text x="576.0" y="38.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 600</text>
+<rect x="540" y="62" width="72" height="36" fill="#ffbfbf" stroke="#101843" stroke-width="1.35"/>
+<text x="576.0" y="76.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">C2</text>
+<text x="576.0" y="92.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 700</text>
+<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
+<rect class="rib-cell-bg" x="8" y="10.0" width="114" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="22.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.0.2.0/24</text>
+</g>
+<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
+<rect class="rib-cell-bg" x="8" y="25.8" width="114" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="37.8" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">198.51.100.0/24</text>
+</g>
+<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
+<rect class="rib-cell-bg" x="8" y="72.0" width="114" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="84.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">203.0.113.0/24</text>
+</g>
+<g class="svg-pfx-row" data-prefix="192.168.128.0/24">
+<rect class="rib-cell-bg" x="622" y="18.0" width="126" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="627" y="30.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.168.128.0/24</text>
+</g>
+<g class="svg-pfx-row" data-prefix="192.168.128.0/24">
+<rect class="rib-cell-bg" x="622" y="64.0" width="126" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="627" y="76.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.168.128.0/24</text>
+</g>
+<g class="svg-pfx-row" data-prefix="192.168.129.0/24">
+<rect class="rib-cell-bg" x="622" y="79.8" width="126" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="627" y="91.8" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.168.129.0/24</text>
+</g>
+</svg>
