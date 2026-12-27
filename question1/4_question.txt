@@ -2,47 +2,37 @@ Check the box next to <span style="color: red;">any patch(es) (may select none)<
 
 option1: [no]
 ```diff
-  @@ R3 Configuration 6,6 @@
-  ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
-+ ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 10 permit 192.168.129.0/24 ge 24
-<br>
-  @@ R3 Configuration 17,18 @@
-  route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) permit 20
-    match community [isp2_comm](r3:community_list:isp2_comm)
-+   set as-path prepend 200
+  @@ R2 Configuration 6,7 @@
++ ip prefix-list isp2_only seq 5 permit 203.0.113.0/24
++ route-map [R2_IN_FROM_ISP2](r2:route_map:R2_IN_FROM_ISP2) permit 5
++   match ip address prefix-list isp2_only
++   set community 500:200 additive
++   set as-path prepend 500
+  route-map [R2_IN_FROM_ISP2](r2:route_map:R2_IN_FROM_ISP2) permit 10
+    set community 500:200 additive
 ```
 
-option2: [yes]
+option2: [no]
 ```diff
-  @@ R3 Configuration 6,6 @@
-- ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
-+ ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/23 ge 24
-+ ip prefix-list isp2_only seq 5 permit 203.0.113.0/24
-<br>
-  @@ R3 Configuration 17,18 @@
-+ route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) permit 15
-+   match ip address prefix-list isp2_only
-+   match community [isp2_comm](r3:community_list:isp2_comm)
-+   set as-path prepend 200
+  @@ R3 Configuration 17,20 @@
   route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) permit 20
     match community [isp2_comm](r3:community_list:isp2_comm)
++   set as-path prepend 200
+  !
+  route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) deny 100
 ```
 
 option3: [no]
 ```diff
   @@ R3 Configuration 6,6 @@
-- ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
-+ ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/23 ge 24
+  ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
 + ip prefix-list isp2_only seq 5 permit 203.0.113.0/24
 <br>
-  @@ R3 Configuration 11,11 @@
-- ip community-list expanded [isp2_comm](r3:community_list:isp2_comm) permit 500:200
-+ ip community-list expanded [isp2_comm](r3:community_list:isp2_comm) deny 500:200
-<br>
-  @@ R3 Configuration 17,18 @@
-+ route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) permit 15
-+   match ip address prefix-list isp2_only
-+   set as-path prepend 200
+  @@ R3 Configuration 17,20 @@
   route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) permit 20
++   match ip address prefix-list isp2_only
     match community [isp2_comm](r3:community_list:isp2_comm)
++   set as-path prepend 200
+  !
+  route-map [R3_IN_FROM_R2](r3:route_map:R3_IN_FROM_R2) deny 100
 ```

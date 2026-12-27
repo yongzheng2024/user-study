@@ -1,8 +1,12 @@
-<b>Option 1 (Correct &mdash; Canonical Repair):</b>
-Widening <code>private_ips</code> to <code>192.168.0.0/16 ge 24 le 32</code> matches both <code>192.168.128.0/24</code> and <code>192.168.129.0/24</code>. Unlike Question 1, here <code>192.0.2.0/24</code> and <code>198.51.100.0/24</code> are originated solely by <b>ISP1</b> with community <code>400:100</code> (matching <code>permit 10</code> and only requiring <code>Accept</code>), so adding <code>set as-path prepend 200</code> directly inside <code>permit 20 (match community 500200)</code> affects only <code>203.0.113.0/24</code> and restores 2-way ECMP with zero side effects.
+<b>Select only Option 1.</b> R3 must reject both private prefixes on import. C1 advertises <code>192.168.128.0/24</code>, and C2 advertises both prefixes.
 
-<b>Option 2 (Correct &mdash; Non-Obvious Repair via <code>default_ips</code>):</b>
-As revealed by the functional subspecification of <code>r3:prefix_list:default_ips</code> (<code>Not(default_ips(192.168.129.0, 24))</code>, and <code>FREE</code> for all intact prefixes), <code>default_ips</code> on <b>R3</b> is only referenced in <code>R3_IN_FROM_Customer permit 100</code>. Tightening <code>le 32</code> to <code>le 23</code> prevents <code>192.168.129.0/24</code> from matching <code>permit 100</code>, causing it to hit the route-map's implicit <code>deny</code> without impacting any public prefix.
+<b>Option 1 — Correct. The shared list matches both prefixes.</b>
+Sequence 5 still matches <code>192.168.128.0/24</code>. Sequence 10 adds <code>192.168.129.0/24</code>. A <code>permit</code> entry in the prefix list makes the match return <code>true</code>, so the enclosing <code>deny 10</code> clause rejects the route. Both customer policies now filter every required route.
 
-<b>Option 3 (Incorrect &mdash; Editing an <code>EMPTY</code> Cross-Device Object):</b>
-<code>r1:route_map:R1_OUT_TO_R3</code> has an <code>EMPTY</code> repair subspecification. Because <code>R2_OUT_TO_R1</code> overwrites <code>203.0.113.0/24</code>'s community to <code>200:100</code>, <b>R1</b> already exports <code>203.0.113.0/24</code> via <code>permit 20</code>. ECMP fails because <b>R2 &rarr; R3</b> is 1 hop shorter than <b>R1 &rarr; R3</b>, which cannot be fixed by permitting <code>500200</code> on <b>R1</b>.
+<b>Option 2 — Incorrect. The replacement misses one route from C2.</b>
+At the <code>R3_IN_FROM_C2</code> reference, the list must match both prefixes. The new <code>private_ips_c2</code> matches only <code>192.168.129.0/24</code>. C2’s route for <code>192.168.128.0/24</code> now skips <code>deny 10</code> and reaches <code>permit 100</code>. R3 accepts it even though the C1 policy still rejects its copy.
+
+<b>Option 3 — Incorrect. R3 filters both routes from C2 but accepts one from C1.</b>
+In <code>R3_IN_FROM_C2</code>, <code>deny 10</code> rejects <code>192.168.129.0/24</code> using the modified <code>private_ips</code>. The new <code>deny 20</code> rejects <code>192.168.128.0/24</code> using <code>shared_private</code>.
+
+<code>R3_IN_FROM_C1</code> still references <code>private_ips</code>. That list no longer matches <code>192.168.128.0/24</code>, so C1’s route skips <code>deny 10</code> and reaches <code>permit 100</code>. R3 now accepts a route it previously rejected.

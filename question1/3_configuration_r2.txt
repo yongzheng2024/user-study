@@ -3,5 +3,5 @@
  3 ! Export policies: (none)
  4 !
  5 !!! BGP import policy on R2 from ISP2 (R2 <- ISP2) !!!
- 6 route-map R2_IN_FROM_ISP2 permit 10
+ 6 route-map [R2_IN_FROM_ISP2](def:r2:route_map:R2_IN_FROM_ISP2) permit 10
  7   set community 500:200 additive

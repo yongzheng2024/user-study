@@ -4,10 +4,6 @@
     <td class="spec-prop-desc">R1–R3 与 C1–C2 均可到达，且 R3 经由 {R1, R2} 等价多路径（ECMP）转发。</td>
   </tr>
   <tr>
-    <td class="spec-prop-pfxs">192.168.128.0/24<br>192.168.129.0/24</td>
-    <td class="spec-prop-desc">在 R3 上被过滤，<span class="spec-neg">不能</span>被 R3 接收或传播至其他设备。</td>
-  </tr>
-  <tr>
     <td class="spec-prop-pfxs">203.0.113.0/24</td>
     <td class="spec-prop-desc"><span class="spec-neg">不能</span>传播至 ISP1。</td>
   </tr>

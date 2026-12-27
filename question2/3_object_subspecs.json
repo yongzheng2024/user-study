@@ -1,114 +1,48 @@
 {
   "prefixes": [
-    { "prefix": "203.0.113.0/24", "status": "violated", "islandId": "island_1" },
-    { "prefix": "192.0.2.0/24", "status": "intact", "islandId": "island_1" },
-    { "prefix": "198.51.100.0/24", "status": "intact", "islandId": "island_1" },
-    { "prefix": "192.168.129.0/24", "status": "violated", "islandId": "island_2" },
-    { "prefix": "192.168.128.0/24", "status": "intact", "islandId": "island_2" }
+    { "prefix": "192.168.129.0/24", "status": "violated", "islandId": "pec_1" },
+    { "prefix": "192.168.128.0/24", "status": "intact", "islandId": "pec_2" }
   ],
   "islands": [
     {
-      "id": "island_1",
-      "labelEn": "Prefix Group 1:",
-      "labelZh": "前缀组 1:",
+      "id": "pec_1",
       "color": "blue",
-      "repairPrefixes": ["203.0.113.0/24"],
-      "protectedPrefixes": ["192.0.2.0/24", "198.51.100.0/24"]
+      "repairPrefixes": ["192.168.129.0/24"],
+      "protectedPrefixes": []
     },
     {
-      "id": "island_2",
-      "labelEn": "Prefix Group 2:",
-      "labelZh": "前缀组 2:",
-      "color": "purple",
-      "repairPrefixes": ["192.168.129.0/24"],
+      "id": "pec_2",
+      "color": "gray",
+      "repairPrefixes": [],
       "protectedPrefixes": ["192.168.128.0/24"]
     }
   ],
   "jointRepairs": {},
+  "optionSubspecs": {
+    "option1": "r3:prefix_list:private_ips",
+    "option2": "r3:prefix_list:private_ips@R3_IN_FROM_C2",
+    "option3": "r3:route_map:R3_IN_FROM_C2"
+  },
+  "patchSubspecAliases": {
+    "r3:prefix_list:private_ips_c2@R3_IN_FROM_C2": "r3:prefix_list:private_ips@R3_IN_FROM_C2"
+  },
   "objects": {
-    "r1:route_map:R1_OUT_TO_R3": {
-      "islandId": "island_1",
-      "empty": true,
-      "repairs": [],
-      "protects": [],
-      "rules": [],
-      "formula": "empty"
-    },
-    "r1:community_list:200100": {
-      "islandId": "island_1",
-      "empty": true,
-      "repairs": [],
-      "protects": [],
-      "rules": [],
-      "formula": "empty"
-    },
-    "r1:community_list:400100": {
-      "islandId": "island_1",
-      "empty": true,
-      "repairs": [],
-      "protects": [],
-      "rules": [],
-      "formula": "empty"
-    },
-    "r3:community_list:400100": {
-      "islandId": "island_1",
-      "empty": true,
-      "repairs": [],
-      "protects": [],
-      "rules": [],
-      "formula": "empty"
-    },
-    "r3:community_list:500200": {
-      "islandId": "island_1",
-      "empty": true,
-      "repairs": [],
-      "protects": [],
-      "rules": [],
-      "formula": "empty"
-    },
-    "r3:route_map:R3_IN_FROM_R2": {
-      "islandId": "island_1",
-      "showInOutHeader": true,
-      "empty": false,
-      "repairs": ["203.0.113.0/24"],
-      "protects": ["192.0.2.0/24", "198.51.100.0/24"],
-      "rules": [
-        {
-          "role": "repair",
-          "prefixes": ["203.0.113.0/24"],
-          "pairs": [
-            { "in": "AS-len = 2, comm = 500:200", "outEn": "Action = permit, AS-len = 3", "outZh": "Action = permit, AS-len = 3" },
-            { "in": "{gray}LP = 100, MED = 0", "outEn": "{gray}LP = 100, MED = 0, comm = *", "outZh": "{gray}LP = 100, MED = 0, comm = *" }
-          ]
-        },
-        {
-          "role": "protect",
-          "prefixes": ["192.0.2.0/24", "198.51.100.0/24"],
-          "pairs": [
-            { "in": "AS-len = 3, comm = 400:100", "outEn": "Action = permit, {gray}AS-len = *", "outZh": "Action = permit, {gray}AS-len = *" },
-            { "in": "{gray}LP = 100, MED = 0", "outEn": "{gray}LP = *, MED = *, comm = *", "outZh": "{gray}LP = *, MED = *, comm = *" }
-          ]
-        }
-      ],
-      "formula": "(and\n  (=> (= #xcb0071 ((_ extract 31 8) |0_dst-ip|))\n      (and ((_ is Accept_route) (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #b000100))\n           (= (asPathLength (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #b000100)) 3)\n           (= (localPreference (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #b000100)) 100)\n           (= (med (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 2 0 100 #b000100)) 0)))\n  (=> (or (= #xc00002 ((_ extract 31 8) |0_dst-ip|)) (= #xc63364 ((_ extract 31 8) |0_dst-ip|)))\n      ((_ is Accept_route) (Function_r3_route_map_R3_IN_FROM_R2 |0_dst-ip| 24 3 0 100 #b000010))))"
-    },
-    "r3:prefix_list:default_ips": {
-      "islandId": "island_2",
-      "empty": false,
-      "repairs": ["192.168.129.0/24"],
-      "protects": [],
-      "rules": [
-        {
-          "role": "repair",
-          "prefixes": ["192.168.129.0/24"],
-          "en": ["Match result = false"],
-          "zh": ["匹配结果应为 false"]
-        }
-      ],
-      "formula": "(=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))\n    (not (Function_r3_prefix_list_default_ips |0_dst-ip| 24)))"
-    },
     "r3:prefix_list:private_ips": {
-      "islandId": "island_2",
+      "islandId": "pec_1",
+      "repairsPecs": ["pec_1"],
+      "protectsPecs": ["pec_2"],
+      "touchPecs": ["pec_1", "pec_2"],
+      "symbolicRibTargets": [
+        { "router": "C1", "prefix": "192.168.128.0/24" },
+        { "router": "C2", "prefix": "192.168.128.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" },
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "R3", "prefix": "192.168.129.0/24" },
+        { "router": "R1", "prefix": "192.168.128.0/24" },
+        { "router": "R1", "prefix": "192.168.129.0/24" },
+        { "router": "R2", "prefix": "192.168.128.0/24" },
+        { "router": "R2", "prefix": "192.168.129.0/24" }
+      ],
       "empty": false,
       "repairs": ["192.168.129.0/24"],
       "protects": ["192.168.128.0/24"],
@@ -126,10 +60,83 @@
           "zh": ["匹配结果应为 true"]
         }
       ],
-      "formula": "(and\n  (=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))\n      (Function_r3_prefix_list_private_ips |0_dst-ip| 24))\n  (=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))\n      (Function_r3_prefix_list_private_ips |0_dst-ip| 24)))"
+      "formula": "(=> (= #b11000000101010001000000 ((_ extract 31 9) |0_dst-ip|))\n    (Function_r3_prefix_list_private_ips |0_dst-ip| 24))"
     },
-    "r3:route_map:R3_IN_FROM_Customer": {
-      "islandId": "island_2",
+    "r3:prefix_list:private_ips@R3_IN_FROM_C1": {
+      "islandId": "pec_2",
+      "repairsPecs": [],
+      "protectsPecs": ["pec_2"],
+      "touchPecs": ["pec_2"],
+      "symbolicRibTargets": [
+        { "router": "C1", "prefix": "192.168.128.0/24" },
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "R1", "prefix": "192.168.128.0/24" },
+        { "router": "R2", "prefix": "192.168.128.0/24" }
+      ],
+      "isReferenceSite": true,
+      "empty": false,
+      "repairs": [],
+      "protects": ["192.168.128.0/24"],
+      "rules": [
+        {
+          "role": "protect",
+          "prefixes": ["192.168.128.0/24"],
+          "en": ["Match result = true"],
+          "zh": ["匹配结果应为 true"]
+        }
+      ],
+      "formula": "(=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))\n    (Function_r3_prefix_list_private_ips__at__r3_route_map_R3_IN_FROM_C1 |0_dst-ip| 24))"
+    },
+    "r3:prefix_list:private_ips@R3_IN_FROM_C2": {
+      "islandId": "pec_1",
+      "repairsPecs": ["pec_1"],
+      "protectsPecs": ["pec_2"],
+      "touchPecs": ["pec_1", "pec_2"],
+      "symbolicRibTargets": [
+        { "router": "C2", "prefix": "192.168.128.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" },
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "R3", "prefix": "192.168.129.0/24" },
+        { "router": "R1", "prefix": "192.168.128.0/24" },
+        { "router": "R1", "prefix": "192.168.129.0/24" },
+        { "router": "R2", "prefix": "192.168.128.0/24" },
+        { "router": "R2", "prefix": "192.168.129.0/24" }
+      ],
+      "isReferenceSite": true,
+      "empty": false,
+      "repairs": ["192.168.129.0/24"],
+      "protects": ["192.168.128.0/24"],
+      "rules": [
+        {
+          "role": "repair",
+          "prefixes": ["192.168.129.0/24"],
+          "en": ["Match result = true"],
+          "zh": ["匹配结果应为 true"]
+        },
+        {
+          "role": "protect",
+          "prefixes": ["192.168.128.0/24"],
+          "en": ["Match result = true"],
+          "zh": ["匹配结果应为 true"]
+        }
+      ],
+      "formula": "(=> (= #b11000000101010001000000 ((_ extract 31 9) |0_dst-ip|))\n    (Function_r3_prefix_list_private_ips__at__r3_route_map_R3_IN_FROM_C2 |0_dst-ip| 24))"
+    },
+    "r3:route_map:R3_IN_FROM_C2": {
+      "islandId": "pec_1",
+      "repairsPecs": ["pec_1"],
+      "protectsPecs": ["pec_2"],
+      "touchPecs": ["pec_1", "pec_2"],
+      "symbolicRibTargets": [
+        { "router": "C2", "prefix": "192.168.128.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" },
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "R3", "prefix": "192.168.129.0/24" },
+        { "router": "R1", "prefix": "192.168.128.0/24" },
+        { "router": "R1", "prefix": "192.168.129.0/24" },
+        { "router": "R2", "prefix": "192.168.128.0/24" },
+        { "router": "R2", "prefix": "192.168.129.0/24" }
+      ],
       "showInOutHeader": true,
       "empty": false,
       "repairs": ["192.168.129.0/24"],
@@ -139,20 +146,55 @@
           "role": "repair",
           "prefixes": ["192.168.129.0/24"],
           "pairs": [
-            { "in": "AS-len = 1, {gray}comm = -", "outEn": "Action = deny", "outZh": "Action = deny" },
-            { "in": "{gray}LP = 100, MED = 0", "outEn": "", "outZh": "" }
+            { "in": "{gray}Comm = -", "outEn": "Action = deny", "outZh": "Action = deny" },
+            { "in": "{gray}LP = 100{/gray}, AS-Path Len = 1", "outEn": "", "outZh": "" }
           ]
         },
         {
           "role": "protect",
           "prefixes": ["192.168.128.0/24"],
           "pairs": [
-            { "in": "AS-len = 1, {gray}comm = -", "outEn": "Action = deny", "outZh": "Action = deny" },
-            { "in": "{gray}LP = 100, MED = 0", "outEn": "", "outZh": "" }
+            { "in": "{gray}Comm = -", "outEn": "Action = deny", "outZh": "Action = deny" },
+            { "in": "{gray}LP = 100{/gray}, AS-Path Len = 1", "outEn": "", "outZh": "" }
           ]
         }
       ],
-      "formula": "(and\n  (=> (= #xc0a881 ((_ extract 31 8) |0_dst-ip|))\n      (not ((_ is Accept_route) (Function_r3_route_map_R3_IN_FROM_Customer |0_dst-ip| 24 1 0 100 #b000000))))\n  (=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))\n      (not ((_ is Accept_route) (Function_r3_route_map_R3_IN_FROM_Customer |0_dst-ip| 24 1 0 100 #b000000)))))"
-    }
+      "formula": "(=> (= #b11000000101010001000000 ((_ extract 31 9) |0_dst-ip|))\n    (= (Function_r3_route_map_R3_IN_FROM_C2 |0_dst-ip| 24 1 0 100 #x0)\n       Reject_route))"
+    },
+    "r3:route_map:R3_IN_FROM_C1": {
+      "islandId": "pec_2",
+      "repairsPecs": [],
+      "protectsPecs": ["pec_2"],
+      "touchPecs": ["pec_2"],
+      "symbolicRibTargets": [
+        { "router": "C1", "prefix": "192.168.128.0/24" },
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "R1", "prefix": "192.168.128.0/24" },
+        { "router": "R2", "prefix": "192.168.128.0/24" }
+      ],
+      "showInOutHeader": true,
+      "empty": false,
+      "repairs": [],
+      "protects": ["192.168.128.0/24"],
+      "rules": [
+        {
+          "role": "protect",
+          "prefixes": ["192.168.128.0/24"],
+          "pairs": [
+            { "in": "{gray}Comm = -", "outEn": "Action = deny", "outZh": "Action = deny" },
+            { "in": "{gray}LP = 100{/gray}, AS-Path Len = 1", "outEn": "", "outZh": "" }
+          ]
+        }
+      ],
+      "formula": "(=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))\n    (= (Function_r3_route_map_R3_IN_FROM_C1 |0_dst-ip| 24 1 0 100 #x0)\n       Reject_route))"
+    },
+    "r3:route_map:R3_IN_FROM_R2": { "islandId": "pec_2", "touchPecs": [], "free": true, "repairs": [], "protects": [], "rules": [], "formula": "true" },
+    "r3:community_list:isp1_comm": { "islandId": "pec_2", "touchPecs": [], "free": true, "repairs": [], "protects": [], "rules": [], "formula": "true" },
+    "r3:community_list:isp2_comm": { "islandId": "pec_2", "touchPecs": [], "free": true, "repairs": [], "protects": [], "rules": [], "formula": "true" },
+    "r1:community_list:isp1_comm": { "islandId": "pec_2", "touchPecs": [], "free": true, "repairs": [], "protects": [], "rules": [], "formula": "true" },
+    "r1:community_list:isp2_comm": { "islandId": "pec_2", "touchPecs": [], "free": true, "repairs": [], "protects": [], "rules": [], "formula": "true" },
+    "r1:route_map:R1_IN_FROM_ISP1": { "islandId": "pec_2", "touchPecs": [], "free": true, "repairs": [], "protects": [], "rules": [], "formula": "true" },
+    "r1:route_map:R1_OUT_TO_ISP1": { "islandId": "pec_2", "touchPecs": [], "free": true, "repairs": [], "protects": [], "rules": [], "formula": "true" },
+    "r2:route_map:R2_IN_FROM_ISP2": { "islandId": "pec_2", "touchPecs": [], "free": true, "repairs": [], "protects": [], "rules": [], "formula": "true" }
   }
 }

@@ -1,578 +1,502 @@
-<svg class="topo-svg-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 288">
-<style>.rib-layer-symbolic{display:none;}svg.symbolic-mode .rib-layer-concrete{display:none;}svg.symbolic-mode .rib-layer-symbolic{display:inline;}</style>
-<rect x="0" y="0" width="756" height="288" fill="#ffffff" stroke="none" stroke-width="0"/>
-<line x1="204" y1="117.0" x2="242" y2="117.0" stroke="#191919" stroke-width="2.0"/>
-<line x1="204" y1="169.0" x2="242" y2="169.0" stroke="#191919" stroke-width="2.0"/>
-<line x1="279.0" y1="135" x2="279.0" y2="151" stroke="#191919" stroke-width="2.0"/>
-<line x1="316" y1="118.0" x2="392" y2="137" stroke="#191919" stroke-width="2.0"/>
-<line x1="316" y1="168.0" x2="392" y2="149" stroke="#191919" stroke-width="2.0"/>
-<line x1="466" y1="137" x2="540" y2="118.0" stroke="#191919" stroke-width="2.0"/>
-<line x1="466" y1="149" x2="540" y2="168.0" stroke="#191919" stroke-width="2.0"/>
-<rect x="132" y="99" width="72" height="36" fill="#bdd7ff" stroke="#101843" stroke-width="1.35"/>
-<text x="168.0" y="113.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">ISP1</text>
-<text x="168.0" y="129.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 400</text>
-<rect x="132" y="151" width="72" height="36" fill="#a6dfbb" stroke="#101843" stroke-width="1.35"/>
-<text x="168.0" y="165.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">ISP2</text>
-<text x="168.0" y="181.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 500</text>
-<rect x="242" y="99" width="74" height="36" fill="#ffeac7" stroke="#101843" stroke-width="1.9" rx="18" ry="18"/>
-<text x="279.0" y="113.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">R1</text>
-<text x="279.0" y="129.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 100</text>
-<rect x="242" y="151" width="74" height="36" fill="#ffeac7" stroke="#101843" stroke-width="1.9" rx="18" ry="18"/>
-<text x="279.0" y="165.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">R2</text>
-<text x="279.0" y="181.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 200</text>
-<rect x="392" y="125" width="74" height="36" fill="#ffeac7" stroke="#101843" stroke-width="1.9" rx="18" ry="18"/>
-<text x="429.0" y="139.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">R3</text>
-<text x="429.0" y="155.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 300</text>
-<rect x="540" y="99" width="72" height="36" fill="#ffbfbf" stroke="#101843" stroke-width="1.35"/>
-<text x="576.0" y="113.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">C1</text>
-<text x="576.0" y="129.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 600</text>
-<rect x="540" y="151" width="72" height="36" fill="#ffbfbf" stroke="#101843" stroke-width="1.35"/>
-<text x="576.0" y="165.8" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.0px;font-weight:bold;font-style:normal;fill:#191919;">C2</text>
-<text x="576.0" y="181.2" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.5px;font-weight:bold;font-style:normal;fill:#666666;">AS 700</text>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="8" y="101.0" width="114" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="113.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.0.2.0/24</text>
+<svg class="topo-svg-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 280">
+<style>.rib-row-symbolic{display:none;}.rib-row-concrete.rib-sym-hidden{display:none;}.rib-row-symbolic.rib-sym-active{display:inline;}</style>
+<rect x="0" y="0" width="756" height="280" fill="#ffffff" stroke="none" stroke-width="0"/>
+<line x1="206" y1="128.0" x2="242" y2="128.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="206" y1="186.0" x2="242" y2="186.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="280.0" y1="147" x2="280.0" y2="167" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="318" y1="128.0" x2="429.0" y2="157.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="429.0" y1="157.0" x2="540" y2="186.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="318" y1="186.0" x2="429.0" y2="157.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="429.0" y1="157.0" x2="540" y2="128.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="132" y="109" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
+<text x="169.0" y="124.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP1</text>
+<text x="169.0" y="139.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 400</text>
+<rect x="132" y="167" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
+<text x="169.0" y="182.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP2</text>
+<text x="169.0" y="197.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 500</text>
+<rect x="242" y="109" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="280.0" y="124.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R1</text>
+<text x="280.0" y="139.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 100</text>
+<rect x="242" y="167" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="280.0" y="182.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R2</text>
+<text x="280.0" y="197.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 200</text>
+<rect x="391" y="138" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="429.0" y="153.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R3</text>
+<text x="429.0" y="168.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 300</text>
+<rect x="540" y="109" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
+<text x="577.0" y="124.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C1</text>
+<text x="577.0" y="139.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 600</text>
+<rect x="540" y="167" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
+<text x="577.0" y="182.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C2</text>
+<text x="577.0" y="197.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 700</text>
+<g class="svg-pfx-row rib-origin-row" data-router="ISP1" data-prefix="192.0.2.0/24">
+<rect class="rib-cell-bg" x="8" y="112.0" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="123.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.0.2.0/24</text>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="8" y="116.8" width="114" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="128.8" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">198.51.100.0/24</text>
+<g class="svg-pfx-row rib-origin-row" data-router="ISP1" data-prefix="198.51.100.0/24">
+<rect class="rib-cell-bg" x="8" y="127.8" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="139.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">198.51.100.0/24</text>
 </g>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="8" y="147.0" width="114" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="159.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.0.2.0/24</text>
+<g class="svg-pfx-row rib-origin-row" data-router="ISP2" data-prefix="192.0.2.0/24">
+<rect class="rib-cell-bg" x="8" y="163.0" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="174.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.0.2.0/24</text>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="8" y="162.8" width="114" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="174.8" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">198.51.100.0/24</text>
+<g class="svg-pfx-row rib-origin-row" data-router="ISP2" data-prefix="198.51.100.0/24">
+<rect class="rib-cell-bg" x="8" y="178.8" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="190.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">198.51.100.0/24</text>
 </g>
-<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg" x="8" y="178.6" width="114" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="190.6" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">203.0.113.0/24</text>
+<g class="svg-pfx-row rib-origin-row" data-router="ISP2" data-prefix="203.0.113.0/24">
+<rect class="rib-cell-bg" x="8" y="194.6" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="206.29999999999998" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">203.0.113.0/24</text>
 </g>
-<g class="svg-pfx-row" data-prefix="192.168.128.0/24">
-<rect class="rib-cell-bg" x="622" y="109.0" width="126" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="627" y="121.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.168.128.0/24</text>
+<polygon points="272,72.2 288,72.2 280,107.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
+<rect x="8" y="4.0" width="108" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="62.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">Prefix</text>
+<rect x="116" y="4.0" width="54" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="143.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">Nexthop</text>
+<rect x="170" y="4.0" width="60" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="200.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">Comm</text>
+<rect x="230" y="4.0" width="44" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="252.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">LP</text>
+<rect x="274" y="4.0" width="96" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="322.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">AS-Path</text>
+<g class="svg-pfx-row rib-row-concrete" data-router="R1" data-prefix="192.0.2.0/24">
+<rect class="rib-cell-bg" x="8" y="21.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="33.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="116" y="21.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP1</text>
+<rect class="rib-cell-bg" x="170" y="21.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="230" y="21.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="21.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="192.168.128.0/24">
-<rect class="rib-cell-bg" x="622" y="153.0" width="126" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="627" y="165.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.168.128.0/24</text>
+<g class="svg-pfx-row rib-row-concrete" data-router="R1" data-prefix="198.51.100.0/24">
+<rect class="rib-cell-bg" x="8" y="38.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="116" y="38.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP1</text>
+<rect class="rib-cell-bg" x="170" y="38.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="230" y="38.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="38.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="38.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="192.168.129.0/24">
-<rect class="rib-cell-bg" x="622" y="168.8" width="126" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="627" y="180.8" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.2px;font-weight:bold;font-style:normal;fill:#191919;">192.168.129.0/24</text>
+<g class="svg-pfx-row rib-row-concrete" data-router="R1" data-prefix="203.0.113.0/24">
+<rect class="rib-cell-bg" x="8" y="55.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="67.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="116" y="55.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="170" y="55.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="55.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="55.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="55.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="rib-layer rib-layer-concrete">
-<polygon points="271,88.2 287,88.2 279,97.5" fill="#fbfaf5" stroke="#888888" stroke-width="0.55"/>
-<rect x="8" y="20.0" width="122" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="69.0" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">prefix</text>
-<rect x="130" y="20.0" width="55" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="157.5" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">nexthop</text>
-<rect x="185" y="20.0" width="48" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="209.0" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">AS-len</text>
-<rect x="233" y="20.0" width="35" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="250.5" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">LP</text>
-<rect x="268" y="20.0" width="40" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="288.0" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">MED</text>
-<rect x="308" y="20.0" width="62" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="339.0" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">comm</text>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="8" y="37.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="50.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.0.2.0/24</text>
-<rect class="rib-cell-bg" x="130" y="37.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP1</text>
-<rect class="rib-cell-bg" x="185" y="37.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg" x="233" y="37.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="268" y="37.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="308" y="37.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">400:100</text>
-<rect class="rib-row-outline" x="8" y="37.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R1" data-prefix="192.0.2.0/24" data-obj="">
+<rect class="rib-cell-bg" x="8" y="21.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="33.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="116" y="21.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP1</text>
+<rect class="rib-cell-bg" x="170" y="21.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="230" y="21.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="21.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="8" y="54.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="67.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">198.51.100.0/24</text>
-<rect class="rib-cell-bg" x="130" y="54.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP1</text>
-<rect class="rib-cell-bg" x="185" y="54.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg" x="233" y="54.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="268" y="54.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="308" y="54.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">400:100</text>
-<rect class="rib-row-outline" x="8" y="54.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R1" data-prefix="198.51.100.0/24" data-obj="">
+<rect class="rib-cell-bg" x="8" y="38.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="116" y="38.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP1</text>
+<rect class="rib-cell-bg" x="170" y="38.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="230" y="38.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="38.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="38.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg" x="8" y="71.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="84.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">203.0.113.0/24</text>
-<rect class="rib-cell-bg" x="130" y="71.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R2</text>
-<rect class="rib-cell-bg" x="185" y="71.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">2</text>
-<rect class="rib-cell-bg" x="233" y="71.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="268" y="71.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="308" y="71.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="8" y="71.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R1" data-prefix="203.0.113.0/24" data-obj="">
+<rect class="rib-cell-bg" x="8" y="55.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="67.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="116" y="55.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="170" y="55.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="55.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="55.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="55.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<polygon points="422,88.2 438,88.2 429,123.5" fill="#fbfaf5" stroke="#888888" stroke-width="0.55"/>
-<rect x="386" y="3.0" width="122" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="447.0" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">prefix</text>
-<rect x="508" y="3.0" width="55" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="535.5" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">nexthop</text>
-<rect x="563" y="3.0" width="48" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="587.0" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">AS-len</text>
-<rect x="611" y="3.0" width="35" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="628.5" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">LP</text>
-<rect x="646" y="3.0" width="40" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="666.0" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">MED</text>
-<rect x="686" y="3.0" width="62" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="717.0" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">comm</text>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="386" y="20.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="33.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.0.2.0/24</text>
-<rect class="rib-cell-bg" x="508" y="20.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R1</text>
-<rect class="rib-cell-bg" x="563" y="20.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">2</text>
-<rect class="rib-cell-bg" x="611" y="20.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="646" y="20.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="686" y="20.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">400:100</text>
-<rect class="rib-row-outline" x="386" y="20.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R1" data-prefix="192.0.2.0/24" data-obj="r1:route_map:R1_IN_FROM_ISP1">
+<rect class="rib-cell-bg" x="8" y="21.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="33.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="116" y="21.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP1</text>
+<rect class="rib-cell-bg" x="170" y="21.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg rib-cell-sym-diff" x="230" y="21.2" width="44" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#905407;">≥100</text>
+<rect class="rib-cell-bg" x="274" y="21.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="386" y="37.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="50.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.0.2.0/24</text>
-<rect class="rib-cell-bg" x="508" y="37.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R2</text>
-<rect class="rib-cell-bg" x="563" y="37.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">2</text>
-<rect class="rib-cell-bg" x="611" y="37.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="646" y="37.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="686" y="37.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="386" y="37.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R1" data-prefix="198.51.100.0/24" data-obj="r1:route_map:R1_IN_FROM_ISP1">
+<rect class="rib-cell-bg" x="8" y="38.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="116" y="38.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP1</text>
+<rect class="rib-cell-bg" x="170" y="38.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg rib-cell-sym-diff" x="230" y="38.2" width="44" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#905407;">≥100</text>
+<rect class="rib-cell-bg" x="274" y="38.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="38.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="386" y="54.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="67.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">198.51.100.0/24</text>
-<rect class="rib-cell-bg" x="508" y="54.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R1</text>
-<rect class="rib-cell-bg" x="563" y="54.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">2</text>
-<rect class="rib-cell-bg" x="611" y="54.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="646" y="54.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="686" y="54.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">400:100</text>
-<rect class="rib-row-outline" x="386" y="54.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<polygon points="421,89.2 437,89.2 429,136.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
+<rect x="386" y="4.0" width="108" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="440.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">Prefix</text>
+<rect x="494" y="4.0" width="54" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="521.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">Nexthop</text>
+<rect x="548" y="4.0" width="60" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="578.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">Comm</text>
+<rect x="608" y="4.0" width="44" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="630.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">LP</text>
+<rect x="652" y="4.0" width="96" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
+<text x="700.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">AS-Path</text>
+<g class="svg-pfx-row rib-row-concrete" data-router="R3" data-prefix="192.0.2.0/24">
+<rect class="rib-cell-bg" x="386" y="21.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="33.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="494" y="21.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R1</text>
+<rect class="rib-cell-bg" x="548" y="21.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="608" y="21.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="21.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100 400</text>
+<rect class="rib-cell-bg" x="386" y="38.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="494" y="38.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="38.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="608" y="38.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="38.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="38.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="386" y="71.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="84.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">198.51.100.0/24</text>
-<rect class="rib-cell-bg" x="508" y="71.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R2</text>
-<rect class="rib-cell-bg" x="563" y="71.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">2</text>
-<rect class="rib-cell-bg" x="611" y="71.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="646" y="71.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="686" y="71.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="386" y="71.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-concrete" data-router="R3" data-prefix="198.51.100.0/24">
+<rect class="rib-cell-bg" x="386" y="55.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="67.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="494" y="55.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R1</text>
+<rect class="rib-cell-bg" x="548" y="55.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="608" y="55.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="55.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100 400</text>
+<rect class="rib-cell-bg" x="386" y="72.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="84.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="494" y="72.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="72.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="608" y="72.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="72.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="55.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="72.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<polygon points="271,200 287,200 279,188.5" fill="#fbfaf5" stroke="#888888" stroke-width="0.55"/>
-<rect x="8" y="200" width="122" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="69.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">prefix</text>
-<rect x="130" y="200" width="55" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="157.5" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">nexthop</text>
-<rect x="185" y="200" width="48" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="209.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">AS-len</text>
-<rect x="233" y="200" width="35" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="250.5" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">LP</text>
-<rect x="268" y="200" width="40" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="288.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">MED</text>
-<rect x="308" y="200" width="62" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="339.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">comm</text>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="8" y="217.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="230.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.0.2.0/24</text>
-<rect class="rib-cell-bg" x="130" y="217.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP2</text>
-<rect class="rib-cell-bg" x="185" y="217.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg" x="233" y="217.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="268" y="217.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="308" y="217.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="8" y="217.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R3" data-prefix="192.0.2.0/24" data-obj="">
+<rect class="rib-cell-bg" x="386" y="21.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="33.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="494" y="21.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R1</text>
+<rect class="rib-cell-bg" x="548" y="21.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="608" y="21.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="21.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100 400</text>
+<rect class="rib-cell-bg" x="386" y="38.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="494" y="38.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="38.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="608" y="38.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="38.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="38.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="8" y="234.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="247.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">198.51.100.0/24</text>
-<rect class="rib-cell-bg" x="130" y="234.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP2</text>
-<rect class="rib-cell-bg" x="185" y="234.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg" x="233" y="234.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="268" y="234.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="308" y="234.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="8" y="234.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R3" data-prefix="198.51.100.0/24" data-obj="">
+<rect class="rib-cell-bg" x="386" y="55.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="67.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="494" y="55.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R1</text>
+<rect class="rib-cell-bg" x="548" y="55.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="608" y="55.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="55.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100 400</text>
+<rect class="rib-cell-bg" x="386" y="72.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="84.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="494" y="72.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="72.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="608" y="72.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="72.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="55.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="72.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg" x="8" y="251.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="264.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">203.0.113.0/24</text>
-<rect class="rib-cell-bg" x="130" y="251.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP2</text>
-<rect class="rib-cell-bg" x="185" y="251.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg" x="233" y="251.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="268" y="251.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="308" y="251.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="8" y="251.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R3" data-prefix="192.0.2.0/24" data-obj="r3:route_map:R3_IN_FROM_R2">
+<rect class="rib-cell-bg" x="386" y="21.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="33.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="494" y="21.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R1</text>
+<rect class="rib-cell-bg" x="548" y="21.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="608" y="21.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="21.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100 400</text>
+<rect class="rib-cell-bg" x="386" y="38.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="494" y="38.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="38.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#64748b;">any</text>
+<rect class="rib-cell-bg" x="608" y="38.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="38.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="50.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="38.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<polygon points="422,200 438,200 429,162.5" fill="#fbfaf5" stroke="#888888" stroke-width="0.55"/>
-<rect x="386" y="200" width="122" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="447.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">prefix</text>
-<rect x="508" y="200" width="55" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="535.5" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">nexthop</text>
-<rect x="563" y="200" width="48" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="587.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">AS-len</text>
-<rect x="611" y="200" width="35" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="628.5" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">LP</text>
-<rect x="646" y="200" width="40" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="666.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">MED</text>
-<rect x="686" y="200" width="62" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="717.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">comm</text>
-<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg" x="386" y="217.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="230.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">203.0.113.0/24</text>
-<rect class="rib-cell-bg" x="508" y="217.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R2</text>
-<rect class="rib-cell-bg" x="563" y="217.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">2</text>
-<rect class="rib-cell-bg" x="611" y="217.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="646" y="217.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="686" y="217.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="386" y="217.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R3" data-prefix="198.51.100.0/24" data-obj="r3:route_map:R3_IN_FROM_R2">
+<rect class="rib-cell-bg" x="386" y="55.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="67.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="494" y="55.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R1</text>
+<rect class="rib-cell-bg" x="548" y="55.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">400:100</text>
+<rect class="rib-cell-bg" x="608" y="55.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="55.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="67.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100 400</text>
+<rect class="rib-cell-bg" x="386" y="72.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="84.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="494" y="72.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="72.2" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#64748b;">any</text>
+<rect class="rib-cell-bg" x="608" y="72.2" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="72.2" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="84.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="55.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="72.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="192.168.128.0/24">
-<rect class="rib-cell-bg" x="386" y="234.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="247.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.168.128.0/24</text>
-<rect class="rib-cell-bg" x="508" y="234.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="563" y="234.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="611" y="234.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="646" y="234.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="686" y="234.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-row-outline" x="386" y="234.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<polygon points="272,225 288,225 280,207.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
+<g class="svg-pfx-row rib-row-concrete" data-router="R2" data-prefix="192.0.2.0/24">
+<rect class="rib-cell-bg" x="8" y="225.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="237.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="116" y="225.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="225.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="225.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="225.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="225.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="192.168.129.0/24">
-<rect class="rib-cell-bg" x="386" y="251.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="264.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.168.129.0/24</text>
-<rect class="rib-cell-bg" x="508" y="251.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">C2</text>
-<rect class="rib-cell-bg" x="563" y="251.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg" x="611" y="251.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="646" y="251.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">0</text>
-<rect class="rib-cell-bg" x="686" y="251.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-row-outline" x="386" y="251.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-concrete" data-router="R2" data-prefix="198.51.100.0/24">
+<rect class="rib-cell-bg" x="8" y="242.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="254.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="116" y="242.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="242.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="242.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="242.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="242.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
+<g class="svg-pfx-row rib-row-concrete" data-router="R2" data-prefix="203.0.113.0/24">
+<rect class="rib-cell-bg" x="8" y="259.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="271.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="116" y="259.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="259.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="259.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="259.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="259.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="rib-layer rib-layer-symbolic">
-<polygon points="271,88.2 287,88.2 279,97.5" fill="#fbfaf5" stroke="#888888" stroke-width="0.55"/>
-<rect x="8" y="20.0" width="122" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="69.0" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">prefix</text>
-<rect x="130" y="20.0" width="55" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="157.5" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">nexthop</text>
-<rect x="185" y="20.0" width="48" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="209.0" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">AS-len</text>
-<rect x="233" y="20.0" width="35" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="250.5" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">LP</text>
-<rect x="268" y="20.0" width="40" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="288.0" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">MED</text>
-<rect x="308" y="20.0" width="62" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="339.0" y="32.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">comm</text>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="8" y="37.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="50.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.0.2.0/24</text>
-<rect class="rib-cell-bg" x="130" y="37.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP1</text>
-<rect class="rib-cell-bg" x="185" y="37.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="233" y="37.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="51.400000000000006" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="268" y="37.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="51.400000000000006" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg" x="308" y="37.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">400:100</text>
-<rect class="rib-row-outline" x="8" y="37.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="192.0.2.0/24" data-obj="">
+<rect class="rib-cell-bg" x="8" y="225.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="237.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="116" y="225.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="225.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="225.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="225.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="225.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="8" y="54.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="67.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">198.51.100.0/24</text>
-<rect class="rib-cell-bg" x="130" y="54.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP1</text>
-<rect class="rib-cell-bg" x="185" y="54.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="233" y="54.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="68.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="268" y="54.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="68.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg" x="308" y="54.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">400:100</text>
-<rect class="rib-row-outline" x="8" y="54.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="198.51.100.0/24" data-obj="">
+<rect class="rib-cell-bg" x="8" y="242.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="254.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="116" y="242.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="242.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="242.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="242.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="242.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg" x="8" y="71.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="84.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">203.0.113.0/24</text>
-<rect class="rib-cell-bg" x="130" y="71.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R2</text>
-<rect class="rib-cell-bg" x="185" y="71.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="233" y="71.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="85.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="268" y="71.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="85.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg" x="308" y="71.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="8" y="71.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="203.0.113.0/24" data-obj="">
+<rect class="rib-cell-bg" x="8" y="259.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="271.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="116" y="259.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="259.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="259.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="259.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="259.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<polygon points="422,88.2 438,88.2 429,123.5" fill="#fbfaf5" stroke="#888888" stroke-width="0.55"/>
-<rect x="386" y="3.0" width="122" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="447.0" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">prefix</text>
-<rect x="508" y="3.0" width="55" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="535.5" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">nexthop</text>
-<rect x="563" y="3.0" width="48" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="587.0" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">AS-len</text>
-<rect x="611" y="3.0" width="35" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="628.5" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">LP</text>
-<rect x="646" y="3.0" width="40" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="666.0" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">MED</text>
-<rect x="686" y="3.0" width="62" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="717.0" y="15.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">comm</text>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="386" y="20.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="33.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.0.2.0/24</text>
-<rect class="rib-cell-bg" x="508" y="20.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="563" y="20.2" width="48" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="584.0" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">L</text><text x="591.9" y="35.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="611" y="20.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="625.5" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">P</text><text x="633.4" y="35.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="646" y="20.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="663.0" y="33.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">M</text><text x="670.9" y="35.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="686" y="20.2" width="62" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="34.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-row-outline" x="386" y="20.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="192.0.2.0/24" data-obj="r2:route_map:R2_IN_FROM_ISP2">
+<rect class="rib-cell-bg" x="8" y="225.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="237.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="116" y="225.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="225.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg rib-cell-sym-diff" x="230" y="225.0" width="44" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#905407;">≥100</text>
+<rect class="rib-cell-bg" x="274" y="225.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="225.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="386" y="37.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="50.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.0.2.0/24</text>
-<rect class="rib-cell-bg" x="508" y="37.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="563" y="37.2" width="48" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="584.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">L</text><text x="591.9" y="52.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="611" y="37.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="625.5" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">P</text><text x="633.4" y="52.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="646" y="37.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="663.0" y="50.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">M</text><text x="670.9" y="52.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="686" y="37.2" width="62" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="51.400000000000006" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-row-outline" x="386" y="37.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="198.51.100.0/24" data-obj="r2:route_map:R2_IN_FROM_ISP2">
+<rect class="rib-cell-bg" x="8" y="242.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="254.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="116" y="242.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="242.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg rib-cell-sym-diff" x="230" y="242.0" width="44" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#905407;">≥100</text>
+<rect class="rib-cell-bg" x="274" y="242.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="242.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="386" y="54.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="67.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">198.51.100.0/24</text>
-<rect class="rib-cell-bg" x="508" y="54.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="563" y="54.2" width="48" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="584.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">L</text><text x="591.9" y="69.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="611" y="54.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="625.5" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">P</text><text x="633.4" y="69.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="646" y="54.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="663.0" y="67.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">M</text><text x="670.9" y="69.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="686" y="54.2" width="62" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="68.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-row-outline" x="386" y="54.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="203.0.113.0/24" data-obj="r2:route_map:R2_IN_FROM_ISP2">
+<rect class="rib-cell-bg" x="8" y="259.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="271.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="116" y="259.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">ISP2</text>
+<rect class="rib-cell-bg" x="170" y="259.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="230" y="259.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#64748b;">any</text>
+<rect class="rib-cell-bg" x="274" y="259.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="271.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="259.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="386" y="71.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="84.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">198.51.100.0/24</text>
-<rect class="rib-cell-bg" x="508" y="71.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="563" y="71.2" width="48" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="584.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">L</text><text x="591.9" y="86.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="611" y="71.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="625.5" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">P</text><text x="633.4" y="86.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="646" y="71.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="663.0" y="84.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">M</text><text x="670.9" y="86.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="686" y="71.2" width="62" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="85.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-row-outline" x="386" y="71.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<polygon points="421,225 437,225 429,178.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
+<g class="svg-pfx-row rib-row-concrete" data-router="R3" data-prefix="203.0.113.0/24">
+<rect class="rib-cell-bg" x="386" y="225.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="237.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="494" y="225.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="225.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="608" y="225.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="652" y="225.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="225.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<polygon points="271,200 287,200 279,188.5" fill="#fbfaf5" stroke="#888888" stroke-width="0.55"/>
-<rect x="8" y="200" width="122" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="69.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">prefix</text>
-<rect x="130" y="200" width="55" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="157.5" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">nexthop</text>
-<rect x="185" y="200" width="48" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="209.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">AS-len</text>
-<rect x="233" y="200" width="35" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="250.5" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">LP</text>
-<rect x="268" y="200" width="40" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="288.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">MED</text>
-<rect x="308" y="200" width="62" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="339.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">comm</text>
-<g class="svg-pfx-row" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="8" y="217.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="230.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.0.2.0/24</text>
-<rect class="rib-cell-bg" x="130" y="217.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP2</text>
-<rect class="rib-cell-bg" x="185" y="217.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="233" y="217.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="231.39999999999998" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="268" y="217.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="231.39999999999998" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg" x="308" y="217.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="8" y="217.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R3" data-prefix="203.0.113.0/24" data-obj="">
+<rect class="rib-cell-bg rib-cell-added-diff" x="386" y="225.0" width="108" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="391" y="237.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">203.0.113.0/24</text>
+<rect class="rib-cell-bg rib-cell-added-diff" x="494" y="225.0" width="54" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="521.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">R1</text>
+<rect class="rib-cell-bg rib-cell-added-diff" x="548" y="225.0" width="60" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="578.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">500:200</text>
+<rect class="rib-cell-bg rib-cell-added-diff" x="608" y="225.0" width="44" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="630.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">100</text>
+<rect class="rib-cell-bg rib-cell-added-diff" x="652" y="225.0" width="96" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="700.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">100 200 500</text>
+<rect class="rib-cell-bg" x="386" y="242.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="254.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="494" y="242.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="242.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">500:200</text>
+<rect class="rib-cell-bg" x="608" y="242.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg rib-cell-sym-diff" x="652" y="242.0" width="96" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#905407;">__ 200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="242.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-row-outline rib-row-outline-added" x="386.35" y="225.35" width="361.3" height="16.3" fill="none" stroke="#2e8540" stroke-width="1.15" rx="1.0" ry="1.0"/>
 </g>
-<g class="svg-pfx-row" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="8" y="234.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="247.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">198.51.100.0/24</text>
-<rect class="rib-cell-bg" x="130" y="234.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP2</text>
-<rect class="rib-cell-bg" x="185" y="234.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="233" y="234.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="248.39999999999998" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="268" y="234.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="248.39999999999998" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg" x="308" y="234.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="8" y="234.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
-</g>
-<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg" x="8" y="251.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="264.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">203.0.113.0/24</text>
-<rect class="rib-cell-bg" x="130" y="251.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="157.5" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">ISP2</text>
-<rect class="rib-cell-bg" x="185" y="251.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="209.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">1</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="233" y="251.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="250.5" y="265.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="268" y="251.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="288.0" y="265.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-cell-bg" x="308" y="251.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="339.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">500:200</text>
-<rect class="rib-row-outline" x="8" y="251.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
-</g>
-<polygon points="422,200 438,200 429,162.5" fill="#fbfaf5" stroke="#888888" stroke-width="0.55"/>
-<rect x="386" y="200" width="122" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="447.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">prefix</text>
-<rect x="508" y="200" width="55" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="535.5" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">nexthop</text>
-<rect x="563" y="200" width="48" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="587.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">AS-len</text>
-<rect x="611" y="200" width="35" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="628.5" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">LP</text>
-<rect x="646" y="200" width="40" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="666.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">MED</text>
-<rect x="686" y="200" width="62" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
-<text x="717.0" y="212.9" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:12.8px;font-weight:bold;font-style:normal;fill:#191919;">comm</text>
-<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg rib-cell-added-diff" x="386" y="217.2" width="122" height="17.0" fill="#eefbf2" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="230.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#1f7a3f;">203.0.113.0/24</text>
-<rect class="rib-cell-bg rib-cell-added-diff" x="508" y="217.2" width="55" height="17.0" fill="#eefbf2" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#1f7a3f;">R1</text>
-<rect class="rib-cell-bg rib-cell-added-diff" x="563" y="217.2" width="48" height="17.0" fill="#eefbf2" stroke="#888888" stroke-width="0.48"/>
-<text x="584.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#1f7a3f;">L</text><text x="591.9" y="232.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#1f7a3f;">3</text>
-<rect class="rib-cell-bg rib-cell-added-diff" x="611" y="217.2" width="35" height="17.0" fill="#eefbf2" stroke="#888888" stroke-width="0.48"/>
-<text x="625.5" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#1f7a3f;">P</text><text x="633.4" y="232.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#1f7a3f;">3</text>
-<rect class="rib-cell-bg rib-cell-added-diff" x="646" y="217.2" width="40" height="17.0" fill="#eefbf2" stroke="#888888" stroke-width="0.48"/>
-<text x="663.0" y="230.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#1f7a3f;">M</text><text x="670.9" y="232.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#1f7a3f;">3</text>
-<rect class="rib-cell-bg rib-cell-added-diff" x="686" y="217.2" width="62" height="17.0" fill="#eefbf2" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="231.39999999999998" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#1f7a3f;">*</text>
-<rect class="rib-row-outline" x="386" y="217.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
-</g>
-<g class="svg-pfx-row" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg" x="386" y="234.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="247.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">203.0.113.0/24</text>
-<rect class="rib-cell-bg" x="508" y="234.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">R2</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="563" y="234.2" width="48" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="584.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">L</text><text x="591.9" y="249.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">3</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="611" y="234.2" width="35" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="625.5" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">P</text><text x="633.4" y="249.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">3</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="646" y="234.2" width="40" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="663.0" y="247.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:bold;font-style:normal;fill:#a16207;">M</text><text x="670.9" y="249.4" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:9.8px;font-weight:bold;font-style:normal;fill:#a16207;">3</text>
-<rect class="rib-cell-bg rib-cell-sym-diff" x="686" y="234.2" width="62" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="248.39999999999998" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:14.5px;font-weight:bold;font-style:normal;fill:#a16207;">*</text>
-<rect class="rib-row-outline" x="386" y="234.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
-</g>
-<g class="svg-pfx-row" data-prefix="192.168.128.0/24">
-<rect class="rib-cell-bg" x="386" y="251.2" width="122" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="264.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">192.168.128.0/24</text>
-<rect class="rib-cell-bg" x="508" y="251.2" width="55" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="563" y="251.2" width="48" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="611" y="251.2" width="35" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="646" y="251.2" width="40" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="686" y="251.2" width="62" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="264.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#191919;">-</text>
-<rect class="rib-row-outline" x="386" y="251.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
-</g>
-<g class="svg-pfx-row" data-prefix="192.168.129.0/24">
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="386" y="268.2" width="122" height="17.0" fill="#fff0f0" stroke="#888888" stroke-width="0.48"/>
-<text x="391" y="281.0" text-anchor="start" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#c24141;">192.168.129.0/24</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="508" y="268.2" width="55" height="17.0" fill="#fff0f0" stroke="#888888" stroke-width="0.48"/>
-<text x="535.5" y="281.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#c24141;">C2</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="563" y="268.2" width="48" height="17.0" fill="#fff0f0" stroke="#888888" stroke-width="0.48"/>
-<text x="587.0" y="281.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#c24141;">1</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="611" y="268.2" width="35" height="17.0" fill="#fff0f0" stroke="#888888" stroke-width="0.48"/>
-<text x="628.5" y="281.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#c24141;">100</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="646" y="268.2" width="40" height="17.0" fill="#fff0f0" stroke="#888888" stroke-width="0.48"/>
-<text x="666.0" y="281.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#c24141;">0</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="686" y="268.2" width="62" height="17.0" fill="#fff0f0" stroke="#888888" stroke-width="0.48"/>
-<text x="717.0" y="281.0" text-anchor="middle" style="font-family:'Times New Roman', 'Liberation Serif', serif;font-size:13.0px;font-weight:normal;font-style:normal;fill:#c24141;">-</text>
-<line x1="390" y1="276.9" x2="744" y2="276.9" stroke="#c24141" stroke-width="1.25"/>
-<rect class="rib-row-outline" x="386" y="268.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="1.5"/>
-</g>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R3" data-prefix="203.0.113.0/24" data-obj="r3:route_map:R3_IN_FROM_R2">
+<rect class="rib-cell-bg rib-cell-added-diff" x="386" y="225.0" width="108" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="391" y="237.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">203.0.113.0/24</text>
+<rect class="rib-cell-bg rib-cell-added-diff" x="494" y="225.0" width="54" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="521.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">R1</text>
+<rect class="rib-cell-bg rib-cell-added-diff" x="548" y="225.0" width="60" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="578.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">500:200</text>
+<rect class="rib-cell-bg rib-cell-added-diff" x="608" y="225.0" width="44" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="630.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">100</text>
+<rect class="rib-cell-bg rib-cell-added-diff" x="652" y="225.0" width="96" height="17.0" fill="#eefbf2" stroke="#86cfa0" stroke-width="0.52"/>
+<text x="700.0" y="237.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1f7a3f;">100 200 500</text>
+<rect class="rib-cell-bg" x="386" y="242.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="391" y="254.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="494" y="242.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="521.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R2</text>
+<rect class="rib-cell-bg" x="548" y="242.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="578.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#64748b;">any</text>
+<rect class="rib-cell-bg" x="608" y="242.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="630.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg rib-cell-sym-diff" x="652" y="242.0" width="96" height="17.0" fill="#fff6db" stroke="#888888" stroke-width="0.48"/>
+<text x="700.0" y="254.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#905407;">__ 200 500</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="386" y="242.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-row-outline rib-row-outline-added" x="386.35" y="225.35" width="361.3" height="16.3" fill="none" stroke="#2e8540" stroke-width="1.15" rx="1.0" ry="1.0"/>
 </g>
 </svg>

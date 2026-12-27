@@ -5,6 +5,7 @@ R3_IN_FROM_R2
 R3_IN_FROM_C1
 R3_IN_FROM_C2
 private_ips
+c2_private_ips
 isp2_only
 isp1_comm
 isp2_comm

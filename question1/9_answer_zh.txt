@@ -1,8 +1,10 @@
-<b>选项 1（错误 &mdash; 破坏完好公网前缀的双路 ECMP）：</b>
-虽然向 <code>private_ips</code> 添加 <code>192.168.129.0/24</code> 修复了私网泄露，且 <code>prepend 200</code> 恢复了 <code>203.0.113.0/24</code> 的 ECMP，但直接在共用子句 <code>R3_IN_FROM_R2 permit 20 (match community isp2_comm)</code> 中添加 <code>set as-path prepend 200</code> 违反了 <code>R3_IN_FROM_R2</code> 在完好双归属前缀 <code>192.0.2.0/24</code> 与 <code>198.51.100.0/24</code> 上的函数子规约（要求 <code>outRoute</code> 保持 <code>AS-len = 2</code>）。这两个前缀从 <b>R2</b> 传入时同样携带 <code>500:200</code> 且入向跳数 <code>AS-len = 2</code> 已与 <b>R1 &rarr; R3</b> 相等，无差别延长 1 跳会导致其 <code>outRoute</code> 跳数变为 <code>3 &ne; 2</code>，破坏原有的双路 ECMP。
+<b>三个选项都不勾选。</b> 每个补丁都基于原始配置单独判断。
 
-<b>选项 2（正确 &mdash; 满足全部对象的函数子规约）：</b>
-<code>192.168.128.0/23 ge 24</code> 利用最小 CIDR 聚合同时覆盖 <code>192.168.128.0/24</code> 与 <code>192.168.129.0/24</code>；<code>R3_IN_FROM_R2</code> 中新增的 <code>permit 15</code> 仅针对 <code>203.0.113.0/24</code> 延长 1 跳（使其 <code>outRoute</code> 的 <code>AS-len</code> 从 <code>2</code> 变为 <code>3</code> 以对齐 <b>R1 &rarr; R3</b>），而 <code>192.0.2.0/24</code> 与 <code>198.51.100.0/24</code> 继续命中无 prepend 的 <code>permit 20</code>（保持 <code>AS-len = 2</code>），全网意图 100% 满足。
+<b>选项 1 — 两条路径同时延长一跳</b>
+R2 在向 R1 和 R3 通告 <code>203.0.113.0/24</code> 之前，已在 AS-Path 前添加了 <code>500</code>。R3 经 R2 的路径变为 <code>200 500 500</code>，经 R1 的路径变为 <code>100 200 500 500</code>。经 R2 的路径仍短一跳，R3 仍只选择 R2，未恢复 ECMP。
 
-<b>选项 3（错误 &mdash; 误改子规约为 <code>EMPTY</code> 的 <code>isp2_comm</code> 导致 <code>R3_IN_FROM_R2</code> 违反前缀组 1 子规约）：</b>
-<code>r3:community_list:isp2_comm</code> 在前缀组 1 上的修复子规约为 <code>EMPTY</code>（无法修复前缀组 1）。更严重的是，将 <code>isp2_comm</code> 改为 <code>deny 500:200</code> 会导致父对象 <code>R3_IN_FROM_R2</code> 违反其在完好前缀 <code>192.0.2.0/24</code> 与 <code>198.51.100.0/24</code> 上的保持约束（<code>Action = permit</code>）：由于 <b>R2</b> 直连从 <b>ISP2</b> 学习这两个前缀（携带 <code>500:200</code> 而非 <code>400:100</code>），禁用 <code>isp2_comm</code> 会使它们在 <code>permit 20</code> 失配并落入 <code>deny 100</code> 被丢弃，丧失经由 <b>R2</b> 的 ECMP 路径。
+<b>选项 2 — 共享规则延长了来自 R2 的全部三条路径</b>
+来自 R2 的三条路由都携带 <code>500:200</code>，都会命中 <code>permit 20</code>。前置 <code>200</code> 后，<code>203.0.113.0/24</code> 恢复了 ECMP。但对 <code>192.0.2.0/24</code> 和 <code>198.51.100.0/24</code>，经 R2 的路径从两跳增加到三跳，经 R1 的路径仍为两跳。R3 对这两个前缀都只选择 R1。
+
+<b>选项 3 — 收紧匹配条件后，另外两条路由被拒绝</b>
+前缀和 Community 两个条件必须同时满足。只有 <code>203.0.113.0/24</code> 同时满足两个条件，前置 <code>200</code> 后恢复了 ECMP。来自 R2 的 <code>192.0.2.0/24</code> 和 <code>198.51.100.0/24</code> 不满足新增的前缀条件，跳过 <code>permit 20</code>，随后命中 <code>deny 100</code>。R3 拒绝这两条路由，两个前缀都失去了 ECMP。

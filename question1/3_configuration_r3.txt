@@ -1,6 +1,6 @@
  1 !!! Summary of BGP policies on R3 !!!
  2 ! Import policies: R3_IN_FROM_R2    R3_IN_FROM_C1    R3_IN_FROM_C2
- 3 ! Export policies: 
+ 3 ! Export policies: (none)
  4 !
  5 !!! Prefix-list definitions on R3 !!!
  6 ip prefix-list [private_ips](def:r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24

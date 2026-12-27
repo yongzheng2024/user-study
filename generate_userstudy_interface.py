@@ -16,62 +16,27 @@ import generate_topology_svgs as topo_gen  # noqa: E402
 INDEX_TEMPLATE = INTERFACE_DIR / "templates" / "index.html"
 
 
+# Match communities as a unit before individual numbers.
+SUBSPEC_VALUE = re.compile(
+    r"(?P<comm_label>\bComm\s*=\s*)(?P<comm_any>any\b)"
+    r"|(?P<community>\d+:\d+)|(?P<action>\b(?:permit|deny|true|false)\b)"
+    r"|(?P<number>\b(?:\d+|any)\b)",
+    re.IGNORECASE,
+)
+
+
 def highlight_translation_text(text: str, is_output: bool = True) -> str:
-    """Apply SpecLens's exact keyword coloring to tooltip translation text, graying out default/unchanged attributes."""
-    if not text:
-        return text
-    if text.startswith("{gray}") and "{/gray}" not in text:
-        return f'<span class="subspec-default-op">{html_escape(text[6:])}</span>'
+    """Color output values only. Column styles supersede legacy gray annotations."""
+    plain = html_escape(text.replace("{gray}", "").replace("{/gray}", ""))
+    if not is_output:
+        return plain
 
-    raw_placeholders = []
+    def highlight(match):
+        if match.lastgroup == "comm_any":
+            return f'{match["comm_label"]}<span class="subspec-community">{match["comm_any"]}</span>'
+        return f'<span class="subspec-{match.lastgroup}">{match.group()}</span>'
 
-    def _stash_inline_gray(match):
-        key = f"__INLGRAY_{len(raw_placeholders)}__"
-        raw_placeholders.append(f'<span class="subspec-default-op">{html_escape(match.group(1))}</span>')
-        return key
-
-    pre = re.sub(r"\{gray\}(.*?)(?:\{/gray\}|$)", _stash_inline_gray, text)
-    h = html_escape(pre)
-    placeholders = []
-
-    def _stash_default(match):
-        key = f"__DEFOP_{len(placeholders)}__"
-        placeholders.append(f'<span class="subspec-default-op">{match.group(0)}</span>')
-        return key
-
-    # Combined default LP=100 + MED=0 line first (so the separator comma is also gray), then individual default ops
-    default_patterns = [
-        r"Local-Preference\s*(?:=|应为)\s*100\b\s*[,，]\s*MED\s*(?:=|应为)\s*0\b",
-        r"AS-path\s+前置扩展，长度应为\s+0\b",
-        r"AS-path\s+prepend\s+length\s*=\s*0\b",
-        r"Local-Preference\s*(?:=|应为)\s*100\b",
-        r"\bLP\s*(?:=|应为)\s*100\b",
-        r"\bMED\s*(?:=|应为)\s*0\b",
-    ]
-    for pat in default_patterns:
-        h = re.sub(pat, _stash_default, h, flags=re.IGNORECASE)
-
-    h = re.sub(r"\b(permit|deny|true|false)\b", r'<span style="color: #ff8800; font-weight: 900;">\1</span>', h, flags=re.IGNORECASE)
-    h = re.sub(r"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?:/\d{1,2})?)", r'<span style="color: #0080ff; font-weight: 900;">\1</span>', h)
-    h = re.sub(r"(\d+:\d+)", r'<span style="color: #0080ff; font-weight: 900;">\1</span>', h)
-    if is_output:
-        h = re.sub(
-            r"\b(AS-len\s*(?:=|应为)\s*)([A-Za-z]\s*[+-]\s*\d+|\d+|[A-Za-z])\b",
-            r'\1<span style="color: #16a34a; font-weight: 900;">\2</span>',
-            h,
-            flags=re.IGNORECASE,
-        )
-    h = re.sub(r"(AS-path\s+前置扩展，长度应为\s+)(\d+)", r'\1<span style="color: #16a34a; font-weight: 900;">\2</span>', h)
-    h = re.sub(r"(AS-path\s+prepend\s+length\s*=\s*)(\d+)", r'\1<span style="color: #16a34a; font-weight: 900;">\2</span>', h, flags=re.IGNORECASE)
-    h = re.sub(r"(Local-Preference\s*(?:=|应为)\s*)(\d+)", r'\1<span style="color: #16a34a; font-weight: 900;">\2</span>', h, flags=re.IGNORECASE)
-    h = re.sub(r"\b(LP\s*(?:=|应为)\s*)(\d+)", r'\1<span style="color: #16a34a; font-weight: 900;">\2</span>', h, flags=re.IGNORECASE)
-    h = re.sub(r"\b(MED\s*(?:=|应为)\s*)(\d+)", r'\1<span style="color: #16a34a; font-weight: 900;">\2</span>', h, flags=re.IGNORECASE)
-
-    for idx, val in enumerate(placeholders):
-        h = h.replace(f"__DEFOP_{idx}__", val)
-    for idx, val in enumerate(raw_placeholders):
-        h = h.replace(f"__INLGRAY_{idx}__", val)
-    return h
+    return SUBSPEC_VALUE.sub(highlight, plain)
 
 
 REPAIR_ICON_HTML = (
@@ -86,10 +51,12 @@ PROTECT_ICON_HTML = '<span class="rule-role-icon protect">\u2713</span>'
 
 
 def _rule_constraint_signature(rule: dict, lang: str, show_in_out_header: bool):
+    role = rule.get("role", "protect")
     if show_in_out_header:
         out_key = "outZh" if lang == "zh" else "outEn"
         in_lang_key = "inZh" if lang == "zh" else "inEn"
         return (
+            role,
             rule.get("objectLabel") or "",
             tuple(
                 (p.get(in_lang_key, p.get("in", "")) or "", p.get(out_key, p.get("out", "")) or "")
@@ -97,6 +64,7 @@ def _rule_constraint_signature(rule: dict, lang: str, show_in_out_header: bool):
             ),
         )
     return (
+        role,
         rule.get("objectLabel") or "",
         tuple(rule.get(lang) or []),
     )
@@ -125,7 +93,7 @@ def format_rules_table(
     has_repair = any(r.get("role") == "repair" for r in selected)
     has_protect = any(r.get("role", "protect") != "repair" for r in selected)
 
-    # Merge repair + protect rules when their constraints are 100% identical
+    # Merge adjacent rules of the same role when their constraints are 100% identical
     merged_rules = []
     for r in selected:
         role = r.get("role", "protect")
@@ -142,11 +110,6 @@ def format_rules_table(
                 "_roles": {role},
             })
 
-    all_merged_into_both = (
-        len(merged_rules) == 1
-        and "repair" in merged_rules[0]["_roles"]
-        and "protect" in merged_rules[0]["_roles"]
-    )
     repair_note = (
         "为修复违规前缀，需满足："
         if lang == "zh"
@@ -156,11 +119,6 @@ def format_rules_table(
         "若修改该对象，需同时保持："
         if lang == "zh"
         else "If you modify this object, must also preserve:"
-    )
-    combined_note = (
-        f"需修复（{REPAIR_ICON_HTML}）并在修改该对象时保持（{PROTECT_ICON_HTML}）："
-        if lang == "zh"
-        else f"To repair ({REPAIR_ICON_HTML}) &amp; preserve if modified ({PROTECT_ICON_HTML}):"
     )
 
     if show_in_out_header and merged_rules:
@@ -179,33 +137,25 @@ def format_rules_table(
         for idx, rule in enumerate(merged_rules):
             roles = rule["_roles"]
             just_inserted_header = False
-            if all_merged_into_both and idx == 0:
+            if has_repair and "repair" in roles and not inserted_repair_header:
                 rows_html.append(
                     '<tr class="subspec-repair-row">'
-                    f'<td colspan="4" class="subspec-repair-note">{combined_note}</td>'
+                    f'<td colspan="4" class="subspec-repair-note">{repair_note}</td>'
                     "</tr>"
                 )
+                inserted_repair_header = True
                 just_inserted_header = True
-            else:
-                if has_repair and "repair" in roles and not inserted_repair_header:
-                    rows_html.append(
-                        '<tr class="subspec-repair-row">'
-                        f'<td colspan="4" class="subspec-repair-note">{repair_note}</td>'
-                        "</tr>"
-                    )
-                    inserted_repair_header = True
-                    just_inserted_header = True
-                elif has_repair and has_protect and "repair" not in roles and not inserted_preserve_header:
-                    rows_html.append(
-                        '<tr class="subspec-preserve-row">'
-                        f'<td colspan="4" class="subspec-preserve-note">{preserve_note}</td>'
-                        "</tr>"
-                    )
-                    inserted_preserve_header = True
-                    just_inserted_header = True
+            elif has_repair and has_protect and "repair" not in roles and not inserted_preserve_header:
+                rows_html.append(
+                    '<tr class="subspec-preserve-row">'
+                    f'<td colspan="4" class="subspec-preserve-note">{preserve_note}</td>'
+                    "</tr>"
+                )
+                inserted_preserve_header = True
+                just_inserted_header = True
 
             pfx_items = [
-                f"{REPAIR_ICON_HTML if r_role == 'repair' else PROTECT_ICON_HTML}{highlight_translation_text(p, is_output=False)}"
+                f"{REPAIR_ICON_HTML if r_role == 'repair' else PROTECT_ICON_HTML}{html_escape(p)}"
                 for r_role, p in rule["_tagged_pfxs"]
             ]
             pairs = rule.get("pairs") or []
@@ -280,34 +230,26 @@ def format_rules_table(
     for idx, rule in enumerate(merged_rules):
         roles = rule["_roles"]
         just_inserted_header = False
-        if all_merged_into_both and idx == 0:
+        if has_repair and "repair" in roles and not inserted_repair_header:
             rows_html.append(
                 '<tr class="subspec-repair-row">'
-                f'<td colspan="3" class="subspec-repair-note">{combined_note}</td>'
+                f'<td colspan="3" class="subspec-repair-note">{repair_note}</td>'
                 "</tr>"
             )
+            inserted_repair_header = True
             just_inserted_header = True
-        else:
-            if has_repair and "repair" in roles and not inserted_repair_header:
-                rows_html.append(
-                    '<tr class="subspec-repair-row">'
-                    f'<td colspan="3" class="subspec-repair-note">{repair_note}</td>'
-                    "</tr>"
-                )
-                inserted_repair_header = True
-                just_inserted_header = True
-            elif has_repair and has_protect and "repair" not in roles and not inserted_preserve_header:
-                rows_html.append(
-                    '<tr class="subspec-preserve-row">'
-                    f'<td colspan="3" class="subspec-preserve-note">{preserve_note}</td>'
-                    "</tr>"
-                )
-                inserted_preserve_header = True
-                just_inserted_header = True
+        elif has_repair and has_protect and "repair" not in roles and not inserted_preserve_header:
+            rows_html.append(
+                '<tr class="subspec-preserve-row">'
+                f'<td colspan="3" class="subspec-preserve-note">{preserve_note}</td>'
+                "</tr>"
+            )
+            inserted_preserve_header = True
+            just_inserted_header = True
 
         reqs = rule.get(lang) or []
         pfx_lines = "<br>".join(
-            f"{REPAIR_ICON_HTML if r_role == 'repair' else PROTECT_ICON_HTML}{highlight_translation_text(p, is_output=False)}"
+            f"{REPAIR_ICON_HTML if r_role == 'repair' else PROTECT_ICON_HTML}{html_escape(p)}"
             for r_role, p in rule["_tagged_pfxs"]
         )
         req_lines = "<br>".join(highlight_translation_text(x, is_output=True) for x in reqs)
@@ -325,36 +267,84 @@ def format_rules_table(
     return f'<table class="subspec-table">{"".join(rows_html)}</table>' if rows_html else ""
 
 
-def prebuild_object_views(meta: dict, islands_by_id: dict) -> dict:
-    """Precompute clean EN/ZH tooltip payloads scoped to the object's Repair Island."""
-    island_id = meta.get("islandId", "island_1")
+VIOLATED_PEC_PALETTE = ("blue", "purple", "brown")
+
+
+def _normalize_pec_color(color: str) -> str:
+    return color if color in ("blue", "purple", "brown", "gray") else "blue"
+
+
+def prebuild_object_views(oid: str, meta: dict, raw_sub: dict, islands_by_id: dict) -> dict:
+    """Precompute clean EN/ZH tooltip payloads scoped to PECs."""
+    island_id = meta.get("islandId", "pec_1")
     isl_info = islands_by_id.get(island_id) or {}
-    island_color = isl_info.get("color", "blue")
-    isl_num = "1" if island_id.endswith("1") else ("2" if island_id.endswith("2") else island_id)
+    has_viol = bool(isl_info.get("repairPrefixes"))
     is_ref_site = bool(meta.get("isReferenceSite", False))
     show_in_out = bool(meta.get("showInOutHeader", False))
 
     repairs = meta.get("repairs") or []
     protects = meta.get("protects") or []
     rules = meta.get("rules") or []
+    is_free = bool(meta.get("free", False))
     is_empty = bool(meta.get("empty", False))
+    can_repair = (not is_empty) and (not is_free) and bool(repairs)
+    has_preserve_constraints = (not is_empty) and (not is_free) and (not repairs) and bool(protects)
+    repairs_pecs = meta.get("repairsPecs") or ([island_id] if can_repair else [])
+    protects_pecs = meta.get("protectsPecs") or ([island_id] if has_preserve_constraints else [])
+    touch_pecs = meta.get("touchPecs") or list(dict.fromkeys(repairs_pecs + protects_pecs))
 
-    if is_empty:
-        full_en = f"Cannot satisfy Prefix Group {isl_num} alone"
-        full_zh = f"无法单独满足前缀组 {isl_num}"
+    if can_repair and repairs_pecs:
+        first_rpec = islands_by_id.get(repairs_pecs[0]) or isl_info
+        island_color = _normalize_pec_color(first_rpec.get("color", "blue"))
+    else:
+        island_color = _normalize_pec_color(isl_info.get("color", "blue")) if has_viol else "gray"
+
+    # Scheme C: non-repair constrained subspecs touching a violated PEC or sharing a repairable base object use light PEC color
+    def_id = oid.split("@")[0] if "@" in oid else oid
+    def_meta = (raw_sub.get(def_id) or {}) if def_id != oid else {}
+    def_can_repair = (
+        bool(def_meta)
+        and (not def_meta.get("empty", False))
+        and (not def_meta.get("free", False))
+        and bool(def_meta.get("repairs"))
+    )
+    shared_repair_pecs = (
+        (def_meta.get("repairsPecs") or ([def_meta.get("islandId", "pec_1")] if def_can_repair else []))
+        if (is_ref_site and def_can_repair)
+        else []
+    )
+    viol_protects = [
+        pid for pid in protects_pecs
+        if bool((islands_by_id.get(pid) or {}).get("repairPrefixes"))
+    ]
+    light_pec_ids = list(dict.fromkeys(viol_protects + shared_repair_pecs))
+    has_light_pec = has_preserve_constraints and bool(light_pec_ids)
+    light_pec_color = ""
+    if has_light_pec:
+        first_lpec = islands_by_id.get(light_pec_ids[0]) or {}
+        c = _normalize_pec_color(first_lpec.get("color", "blue"))
+        light_pec_color = c if c in VIOLATED_PEC_PALETTE else "blue"
+
+    if is_free:
+        full_en = "Unconstrained — does not affect any specified prefixes (cannot repair violations)"
+        full_zh = "无约束 — 不影响任何规约前缀（无法修复违例）"
+        full_fm = meta.get("formula", "true")
+    elif is_empty:
+        full_en = "Cannot repair violated prefix(es) alone"
+        full_zh = "无法单独修复违规前缀"
         full_fm = "empty"
     elif not repairs and protects:
         tbl_en = format_rules_table(rules, "en", show_in_out_header=show_in_out)
         tbl_zh = format_rules_table(rules, "zh", show_in_out_header=show_in_out)
         if is_ref_site:
-            note_en = f'<div class="subspec-note-line">Modifying only this reference cannot repair Prefix Group {isl_num}; if you modify this object, must preserve:</div>'
-            note_zh = f'<div class="subspec-note-line">仅修改该引用处无法修复前缀组 {isl_num}；若修改该对象，需保持：</div>'
+            note_en = '<div class="subspec-note-line">Modifying only this reference cannot repair violated prefix(es); must preserve:</div>'
+            note_zh = '<div class="subspec-note-line">仅修改该引用处无法修复违规前缀；需保持：</div>'
         else:
-            note_en = f'<div class="subspec-note-line">Cannot satisfy Prefix Group {isl_num} alone; if you modify this object, must preserve:</div>'
-            note_zh = f'<div class="subspec-note-line">无法单独满足前缀组 {isl_num}；若修改该对象，需保持：</div>'
+            note_en = '<div class="subspec-note-line">Cannot repair violated prefix(es) alone; must preserve:</div>'
+            note_zh = '<div class="subspec-note-line">无法单独修复违规前缀；需保持：</div>'
         full_en = note_en + tbl_en
         full_zh = note_zh + tbl_zh
-        full_fm = meta.get("formula", "empty")
+        full_fm = meta.get("formula", "true")
     else:
         full_en = format_rules_table(rules, "en", show_in_out_header=show_in_out)
         full_zh = format_rules_table(rules, "zh", show_in_out_header=show_in_out)
@@ -363,10 +353,20 @@ def prebuild_object_views(meta: dict, islands_by_id: dict) -> dict:
     return {
         "islandId": island_id,
         "islandColor": island_color,
+        "repairsPecs": repairs_pecs,
+        "protectsPecs": protects_pecs,
+        "lightPecIds": light_pec_ids,
+        "hasLightPec": has_light_pec,
+        "lightPecColor": light_pec_color,
+        "touchPecs": touch_pecs,
+        "free": is_free,
         "empty": is_empty,
-        "canRepair": (not is_empty) and bool(repairs),
+        "hasPreserve": has_preserve_constraints,
+        "canRepair": can_repair,
         "repairs": repairs,
         "protects": protects,
+        "symbolicRibTargets": meta.get("symbolicRibTargets") or [],
+        "linkedRibTargets": meta.get("linkedRibTargets") or [],
         "full": {"en": full_en, "zh": full_zh, "formula": full_fm},
     }
 
@@ -498,9 +498,26 @@ def load_task_bundle(task_num: int):
     sub_doc = json.loads((qdir / "3_object_subspecs.json").read_text(encoding="utf-8"))
     prefixes = sub_doc.get("prefixes") or []
     islands = sub_doc.get("islands") or []
+    viol_pec_idx = 0
+    for isl in islands:
+        if isl.get("repairPrefixes"):
+            isl["color"] = VIOLATED_PEC_PALETTE[viol_pec_idx % len(VIOLATED_PEC_PALETTE)]
+            viol_pec_idx += 1
+        else:
+            isl["color"] = "gray"
     islands_by_id = {isl["id"]: isl for isl in islands if "id" in isl}
     raw_sub = sub_doc["objects"]
-    objects = {oid: prebuild_object_views(meta, islands_by_id) for oid, meta in raw_sub.items()}
+    objects = {oid: prebuild_object_views(oid, meta, raw_sub, islands_by_id) for oid, meta in raw_sub.items()}
+    # A replacement list inherits the reference site's constraints, but keeps
+    # its own name for the RIB badge and definition-to-reference connectors.
+    for alias, site in sub_doc.get("patchSubspecAliases", {}).items():
+        objects[alias] = objects[site]
+    # A structural patch can touch several objects. Its preview explains one
+    # original object or reference site, independently of language and hunk order.
+    option_subspecs = sub_doc.get("optionSubspecs", {})
+    for opt_id, oid in option_subspecs.items():
+        if oid not in raw_sub:
+            raise ValueError(f"Task {task_num} {opt_id}: unknown original object {oid}")
     joint_repairs = prebuild_joint_repairs(sub_doc.get("jointRepairs") or {})
 
     highlights = [ln.strip() for ln in read_text(qdir / "3_highlight.txt").splitlines() if ln.strip()]
@@ -510,9 +527,9 @@ def load_task_bundle(task_num: int):
     # Prefer on-disk SVG if manually edited later, else generate dynamically
     full_svg = full_svg_path.read_text(encoding="utf-8") if full_svg_path.exists() else topo_gen.build_full_svg(task_num)
     mini_svg = mini_svg_path.read_text(encoding="utf-8") if mini_svg_path.exists() else topo_gen.build_mini_svg(task_num)
-    if 'class="svg-pfx-row"' not in full_svg:
+    if 'data-obj=' not in full_svg or ">Comm<" not in full_svg or "Times New Roman" in full_svg:
         full_svg = topo_gen.build_full_svg(task_num)
-    if 'class="topo-svg-mini"' not in mini_svg:
+    if 'class="topo-svg-mini"' not in mini_svg or "Times New Roman" in mini_svg:
         mini_svg = topo_gen.build_mini_svg(task_num)
 
     return {
@@ -522,6 +539,7 @@ def load_task_bundle(task_num: int):
         "routers": routers,
         "routerDefLines": router_def_lines,
         "objects": objects,
+        "optionSubspecs": option_subspecs,
         "jointRepairs": joint_repairs,
         "highlights": highlights,
         "svgFull": full_svg,
@@ -552,134 +570,219 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             box-sizing: border-box;
         }
 
+        :root {
+            --ink: #1e293b;
+            --sub: #5b6b82;
+            --line: #dfe5f0;
+            --line-soft: #e7ecf4;
+            --pale: #f6f8fc;
+            --theme-grad: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --theme-grad-h: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            --blue: #5b6ee1;
+            --blue-dark: #4857c7;
+            --bluebg: #eef1ff;
+            --ui-font: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+            --bar-h: 53px;
+        }
+
         body {
-            font-family: 'Times New Roman', Times, serif;
+            font-family: var(--ui-font);
             line-height: 1.55;
-            color: #2c3e50;
-            background-color: #f3f5f9;
-            font-size: 16px;
-            font-weight: 525;
+            color: var(--ink);
+            background-color: #f3f5fa;
+            font-size: 14px;
+            font-weight: 400;
+            font-variant-numeric: tabular-nums;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container {
-            max-width: 1600px;
+        /* Full-width fixed/sticky top header bar with Blue->Purple gradient top & bottom accents */
+        .bar {
+            position: sticky;
+            top: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            z-index: 1001;
+            background: #ffffff;
+            border-bottom: none;
+        }
+
+        .bar::before {
+            content: '';
+            display: block;
+            width: 100%;
+            height: 3px;
+            background: var(--theme-grad-h);
+        }
+
+        .bar::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 1.5px;
+            background: linear-gradient(90deg, rgba(102, 126, 234, 0.36) 0%, rgba(118, 75, 162, 0.36) 100%);
+            pointer-events: none;
+        }
+
+        .barin {
+            max-width: 1640px;
             margin: 0 auto;
-            padding: 14px 20px 24px 20px;
+            padding: 0 20px;
+            min-height: calc(var(--bar-h) - 3px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
         }
 
-        .header {
-            text-align: center;
-            margin-bottom: 16px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 12px 156px;
-            border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.18);
-            position: relative;
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+            font-family: var(--ui-font);
         }
 
-        .header h1 {
-            font-size: 1.42em;
-            line-height: 1.28;
-            letter-spacing: -0.2px;
+        .brand-name {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 11px;
+            border-radius: 5px;
+            background: var(--theme-grad);
+            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            line-height: 1.38;
+            white-space: nowrap;
+            box-shadow: 0 1px 4px rgba(102, 126, 234, 0.25);
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            font-size: 14.5px;
+            font-weight: 600;
+            line-height: 1.3;
+            letter-spacing: 0;
+            color: #283852;
             margin: 0;
+        }
+
+        .bar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: auto;
+            font-family: var(--ui-font);
         }
 
         .header-status-row {
             display: flex;
-            justify-content: center;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 22px;
-            margin-top: 7px;
-            padding-top: 6px;
-            border-top: 1px solid rgba(255, 255, 255, 0.24);
-            font-size: 0.95em;
-            line-height: 1.28;
+            gap: 7px;
+            font-size: 12.5px;
+            line-height: 1.3;
+            color: var(--sub);
         }
 
         .progress-text {
-            font-weight: 700;
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.2);
-            padding: 2px 12px;
-            border-radius: 12px;
+            font-weight: 550;
+            color: var(--sub);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
         .timer {
-            font-weight: 700;
-            color: #fff8dc;
+            font-weight: 550;
+            color: var(--sub);
             font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
         .language-switcher {
-            position: absolute;
-            top: 50%;
-            right: 14px;
-            transform: translateY(-50%);
-            display: flex;
-            gap: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            background: #edf1f7;
+            padding: 3px;
+            border-radius: 8px;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: none;
+            color: #435676;
+            padding: 3px 11px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            font-family: var(--ui-font);
+            font-size: 12.5px;
+            font-weight: 550;
+            line-height: 1.5;
+        }
+
+        .lang-btn:hover { color: var(--blue); background: #f6f7ff; }
+        .lang-btn.active {
+            background: #ffffff;
+            color: #4f5bd5;
+            font-weight: 650;
+            box-shadow: 0 1px 3px rgba(79, 91, 213, 0.15);
         }
 
         .fixed-bar-toggle-btn {
-            position: absolute;
-            top: 50%;
-            right: 14px;
-            transform: translateY(-50%);
-            background: rgba(255, 255, 255, 0.2);
-            border: 1.5px solid rgba(255, 255, 255, 0.35);
-            color: white;
-            padding: 5px 13px;
-            border-radius: 16px;
+            background: #eef1f8;
+            border: 1px solid transparent;
+            color: #475573;
+            padding: 4px 11px;
+            border-radius: 7px;
             cursor: pointer;
-            transition: all 0.25s ease;
-            font-size: 13px;
-            font-weight: bold;
+            transition: all 0.16s ease;
+            font-family: var(--ui-font);
+            font-size: 12.5px;
+            font-weight: 600;
             white-space: nowrap;
             display: none;
         }
 
-        .fixed-bar-toggle-btn:hover { background: rgba(255, 255, 255, 0.3); }
-        .fixed-bar-toggle-btn.active { background: white; color: #667eea; border-color: white; }
-
-        .lang-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: 1.5px solid rgba(255, 255, 255, 0.35);
-            color: white;
-            padding: 5px 13px;
-            border-radius: 16px;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            font-size: 13px;
-            font-weight: bold;
+        .fixed-bar-toggle-btn:hover { color: var(--blue); background: #e8ecfc; }
+        .fixed-bar-toggle-btn.active {
+            background: var(--bluebg);
+            color: #4a56c8;
+            border-color: #cdd5fb;
         }
 
-        .lang-btn:hover { background: rgba(255, 255, 255, 0.3); }
-        .lang-btn.active { background: white; color: #667eea; border-color: white; }
+        .container {
+            max-width: 1640px;
+            margin: 0 auto;
+            padding: 14px 20px 24px 20px;
+        }
 
         @media (max-width: 960px) {
-            .header { padding: 10px 16px; }
-            .language-switcher, .fixed-bar-toggle-btn {
-                position: static;
-                transform: none;
-                justify-content: center;
-                margin-top: 6px;
-            }
+            .barin { padding: 8px 14px; min-height: 48px; }
+            .brand h1 { font-size: 13px; }
         }
 
+        /* Understated 4-panel cards & subtle header bars (SpecLoom-Task-Layout style) */
         .section {
-            background: white;
-            margin-bottom: 16px;
-            padding: 15px 18px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+            background: #ffffff;
+            margin-bottom: 14px;
+            padding: 0;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(18, 47, 80, 0.03);
         }
 
         .question-layout {
             display: grid;
             grid-template-columns: 1fr 1fr;
             grid-template-rows: auto auto;
-            gap: 16px;
+            gap: 14px;
             margin-bottom: 20px;
         }
 
@@ -689,7 +792,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .panel-topology { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; }
         .panel-specification { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; }
-        .panel-config { grid-column: 1; grid-row: 2; }
+        .panel-config { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; }
         .panel-questions { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; }
 
         @media (max-width: 1200px) {
@@ -697,16 +800,56 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             .panel-topology, .panel-specification, .panel-config, .panel-questions { grid-column: 1; grid-row: auto; }
         }
 
-        .section h2 {
-            color: #667eea;
-            margin-bottom: 13px;
-            font-size: 1.26em;
-            line-height: 1.28;
-            border-bottom: 2px solid #667eea;
-            padding-bottom: 7px;
-            min-height: 34px;
+        .section > h2 {
+            color: var(--ink);
+            font-family: var(--ui-font);
+            font-size: 14.5px;
+            font-weight: 650;
+            letter-spacing: 0.1px;
+            line-height: 1.3;
+            margin: 0;
+            padding: 0 16px;
+            min-height: 44px;
+            border-bottom: 1px solid var(--line-soft);
+            border-radius: 12px 12px 0 0;
+            background: #ffffff;
             display: flex;
             align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .ph-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .ph-icon {
+            width: 16px;
+            height: 16px;
+            color: #667eea;
+            flex-shrink: 0;
+        }
+
+        .panel-body {
+            padding: 12px 16px 15px 16px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .panel-config .panel-body {
+            display: block;
+        }
+
+        /* Temporary previews scroll locally so expanding R3 cannot move the option. */
+        .panel-config.previewing-option .config-routers-stage {
+            max-height: var(--preview-height);
+            overflow: auto;
+            overflow-anchor: none;
         }
 
         /* Inline Topology + Concrete/Symbolic RIB SVG & interactive prefix highlight */
@@ -717,32 +860,40 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             gap: 10px;
         }
 
-        .rib-mode-toggle-btn {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            font-size: 12.5px;
-            font-weight: 700;
-            padding: 3px 11px;
-            border-radius: 6px;
-            border: 1.5px solid #cbd5e1;
-            background: #f8fafc;
-            color: #475569;
+        .rib-active-obj-badge {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            height: 28px;
+            box-sizing: border-box;
+            font-family: var(--ui-font);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 0 11px;
+            border-radius: 7px;
+            border: 1px solid #cbd3fb;
+            background: var(--bluebg);
+            color: #4552c2;
             cursor: pointer;
-            transition: all 0.18s ease;
+            transition: all 0.16s ease;
             white-space: nowrap;
-            line-height: 1.28;
+            line-height: 1;
         }
 
-        .rib-mode-toggle-btn:hover {
-            background: #eef2ff;
-            border-color: #93a3f8;
-            color: #4355c8;
+        .rib-active-obj-badge.visible {
+            display: inline-flex;
         }
 
-        .rib-mode-toggle-btn.active {
-            background: #667eea;
-            color: #ffffff;
-            border-color: #5568d8;
-            box-shadow: 0 2px 5px rgba(102, 126, 234, 0.25);
+        .rib-active-obj-badge:hover {
+            background: #e2e7ff;
+            border-color: #9fabf5;
+            color: #3541a8;
+        }
+
+        .rib-active-obj-badge:focus,
+        .config-router-tab:focus,
+        .config-floating-tag:focus {
+            outline: none;
         }
 
         .topology-image {
@@ -754,16 +905,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             justify-content: center;
         }
         .topology-image svg.topo-svg-inline { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
-        .topo-svg-inline .rib-layer-symbolic { display: none; }
-        .topo-svg-inline.symbolic-mode .rib-layer-concrete { display: none; }
-        .topo-svg-inline.symbolic-mode .rib-layer-symbolic { display: inline; }
+        .topo-svg-inline .rib-row-symbolic { display: none; }
+        .topo-svg-inline .rib-row-concrete.rib-sym-hidden { display: none; }
+        .topo-svg-inline .rib-row-symbolic.rib-sym-active { display: inline; }
         .topo-svg-inline .svg-pfx-row { cursor: pointer; transition: opacity 0.18s ease; }
         .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg { fill: #fffbed !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-dimmed { opacity: 0.36; }
+        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-dimmed,
+        .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-dimmed { opacity: 0.30; }
+        /* Darken the original ivory background. The diff colors below take precedence. */
+        .topo-svg-inline .rib-obj-linked .rib-cell-bg { fill: #edeade !important; }
+        .topo-svg-inline .rib-obj-linked:hover .rib-cell-bg { fill: #e5e1d2 !important; }
+        .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-obj-linked .rib-row-outline-normal { stroke: #7b8794 !important; stroke-width: 0.65 !important; }
+        .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-obj-linked .rib-row-outline-added { stroke: #2e8540 !important; stroke-width: 1.15 !important; }
+        .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-obj-linked .rib-row-outline-deleted { stroke: #d9383a !important; stroke-width: 1.15 !important; }
         .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-violated .rib-cell-bg { fill: #fff3f1 !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-violated .rib-row-outline { stroke: #d32f2f !important; }
+        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-violated .rib-row-outline { stroke: #d9383a !important; stroke-width: 1.15 !important; }
         .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-intact .rib-cell-bg { fill: #f2fbf5 !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-intact .rib-row-outline { stroke: #2e7d32 !important; }
+        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-intact .rib-row-outline { stroke: #2e8540 !important; stroke-width: 1.15 !important; }
         .topo-svg-inline .rib-cell-bg.rib-cell-sym-diff { fill: #fff6db !important; }
         .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-sym-diff { fill: #ffefc2 !important; }
         .topo-svg-inline .rib-cell-bg.rib-cell-added-diff { fill: #eefbf2 !important; }
@@ -772,11 +930,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-deleted-diff { fill: #ffe2e2 !important; }
 
         .specification-text {
-            font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
-            font-size: 16px;
-            font-weight: 400;
-            line-height: 1.46;
-            color: #2b2b2b;
+            font-family: var(--ui-font);
+            font-size: 13.8px;
+            font-weight: 450;
+            line-height: 1.52;
+            color: #24364e;
             margin-top: 2px;
             margin-bottom: 12px;
         }
@@ -789,27 +947,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .spec-prop-pfxs {
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 13.5px;
-            font-weight: 700;
+            font-family: var(--ui-font);
+            font-variant-numeric: tabular-nums;
+            font-size: 13px;
+            font-weight: 600;
             letter-spacing: 0;
             color: #1e293b;
             white-space: nowrap;
             vertical-align: middle;
             padding: 3px 14px 3px 0;
             width: 1%;
-            line-height: 1.42;
+            line-height: 1.5;
         }
 
         .spec-prop-desc {
-            font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
-            font-size: 16px;
-            font-weight: 400;
-            color: #2b2b2b;
+            font-family: var(--ui-font);
+            font-size: 13.8px;
+            font-weight: 450;
+            color: #24364e;
             vertical-align: middle;
             padding: 3px 0 3px 14px;
             border-left: 2px solid #94a3b8;
-            line-height: 1.48;
+            line-height: 1.52;
         }
 
         .spec-neg {
@@ -817,41 +976,46 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             font-weight: 600;
         }
 
-        /* Fixed top bar on scroll (right half) */
+        /* Fixed top bar on scroll (right half, tucked neatly beneath the sticky top header) */
         .fixed-top-bar {
             position: fixed;
-            top: 0;
+            top: var(--bar-h);
             left: 50%;
             right: 0;
-            background: white;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+            background: #ffffff;
+            box-shadow: 0 6px 16px rgba(18, 47, 80, 0.08);
             z-index: 999;
             opacity: 0;
             visibility: hidden;
-            transform: translateY(-100%);
-            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+            transform: translateY(-120%);
+            transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
             padding: 8px 18px;
-            border-bottom: 2px solid #667eea;
-            border-left: 2px solid #667eea;
-            border-bottom-left-radius: 8px;
+            border-bottom: 1px solid var(--line);
+            border-left: 1px solid var(--line);
+            border-bottom-left-radius: 10px;
         }
 
         .fixed-top-bar.visible { opacity: 1; visibility: visible; transform: translateY(0); }
         .fixed-topology-mini svg { width: 100%; max-width: 100%; height: auto; display: block; }
         .fixed-question-instruction {
-            font-family: 'Times New Roman', Times, serif;
-            font-size: 14.5px;
-            font-weight: 525;
-            line-height: 1.35;
-            color: #333;
+            font-family: var(--ui-font);
+            font-size: 13px;
+            font-weight: 450;
+            line-height: 1.42;
+            color: #24364e;
             margin-top: 4px;
+        }
+
+        .fixed-question-instruction span[style*="red"] {
+            color: #c62828 !important;
+            font-weight: 600;
         }
 
         @media (max-width: 1200px) {
             .fixed-top-bar { left: 0; right: 0; }
         }
 
-        /* Prefix Group Bar (inside bottom of Network Specification; full-width Blue & Purple cards, no outer gray box) */
+        /* PEC Bar (inside bottom of Network Specification; compact wrapping colored/gray PEC capsules) */
         .island-inspector {
             width: 100%;
             margin-top: auto;
@@ -861,75 +1025,121 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             border: none;
         }
 
+        .pec-header-label {
+            font-family: var(--ui-font);
+            font-size: 12px;
+            font-weight: 600;
+            color: #3b4f69;
+            line-height: 1.35;
+            margin-bottom: 7px;
+        }
+
         .island-rows {
             display: flex;
-            flex-direction: column;
-            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 10px;
             width: 100%;
         }
 
         .island-row {
-            width: 100%;
-            display: flex;
+            width: auto;
+            max-width: 100%;
+            display: inline-flex;
             align-items: center;
-            gap: 10px;
-            padding: 6px 12px;
+            gap: 8px;
+            padding: 5px 10px;
             border-radius: 8px;
             cursor: pointer;
             transition: all 0.18s ease;
         }
 
         .island-row.island-theme-blue {
-            background: rgba(184, 220, 249, 0.24);
-            border: 1.5px solid #90caf9;
+            background: rgba(169, 212, 250, 0.25);
+            border: 1.5px solid #7fc0f7;
         }
 
         .island-row.island-theme-blue:hover {
-            background: rgba(184, 220, 249, 0.42);
-            border-color: #42a5f5;
+            background: rgba(169, 212, 250, 0.44);
+            border-color: #3b9af0;
         }
 
         .island-row.island-theme-blue.active {
-            background: rgba(184, 220, 249, 0.60);
-            border-color: #1e88e5;
-            box-shadow: 0 2px 6px rgba(30, 136, 229, 0.20);
+            background: rgba(169, 212, 250, 0.62);
+            border-color: #1d7fe0;
+            box-shadow: 0 2px 6px rgba(29, 127, 224, 0.20);
         }
 
         .island-row.island-theme-purple {
-            background: rgba(226, 192, 232, 0.24);
-            border: 1.5px solid #ce93d8;
+            background: rgba(229, 204, 240, 0.26);
+            border: 1.5px solid #cfa3e2;
         }
 
         .island-row.island-theme-purple:hover {
-            background: rgba(226, 192, 232, 0.42);
-            border-color: #ab47bc;
+            background: rgba(229, 204, 240, 0.45);
+            border-color: #b473d0;
         }
 
         .island-row.island-theme-purple.active {
-            background: rgba(226, 192, 232, 0.60);
-            border-color: #8e24aa;
-            box-shadow: 0 2px 6px rgba(142, 36, 170, 0.20);
+            background: rgba(229, 204, 240, 0.64);
+            border-color: #9346b5;
+            box-shadow: 0 2px 6px rgba(147, 70, 181, 0.18);
+        }
+
+        .island-row.island-theme-brown {
+            background: rgba(236, 207, 177, 0.26);
+            border: 1.5px solid #dab086;
+        }
+
+        .island-row.island-theme-brown:hover {
+            background: rgba(236, 207, 177, 0.45);
+            border-color: #c48c57;
+        }
+
+        .island-row.island-theme-brown.active {
+            background: rgba(236, 207, 177, 0.64);
+            border-color: #a76d38;
+            box-shadow: 0 2px 6px rgba(167, 109, 56, 0.18);
+        }
+
+        .island-row.island-theme-gray {
+            background: rgba(226, 232, 240, 0.34);
+            border: 1.5px solid #d5dde7;
+        }
+
+        .island-row.island-theme-gray:hover {
+            background: rgba(203, 213, 225, 0.46);
+            border-color: #aebccb;
+        }
+
+        .island-row.island-theme-gray.active {
+            background: rgba(203, 213, 225, 0.64);
+            border-color: #7c8da1;
+            box-shadow: 0 2px 6px rgba(100, 116, 139, 0.16);
+        }
+
+        .island-row.island-theme-gray .island-row-label {
+            color: #475569;
+        }
+
+        .island-row.island-theme-neutral {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+        }
+
+        .island-row.island-theme-neutral:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        .island-row.island-theme-neutral.active {
+            background: #eef2ff;
+            border-color: #667eea;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.18);
         }
 
         .island-row.island-row-dimmed {
             opacity: 0.44;
-        }
-
-        .island-row-label {
-            font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
-            font-size: 14.5px;
-            font-weight: 700;
-            color: #1e293b;
-            width: 130px;
-            flex-shrink: 0;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        html[lang="zh"] .island-row-label {
-            width: 92px;
         }
 
         .island-color-swatch {
@@ -940,36 +1150,43 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .island-color-swatch.blue {
-            background: #B8DCF9;
-            border: 1px solid #64b5f6;
+            background: #A9D4FA;
+            border: 1px solid #58a9f2;
         }
 
         .island-color-swatch.purple {
-            background: #E2C0E8;
-            border: 1px solid #ba68c8;
+            background: #E5CCF0;
+            border: 1px solid #be87d6;
+        }
+
+        .island-color-swatch.brown {
+            background: #ECCFB1;
+            border: 1px solid #c99663;
+        }
+
+        .island-color-swatch.gray {
+            background: #e4e9f0;
+            border: 1px solid #b6c2d1;
         }
 
         .prefix-pills {
-            flex: 1;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(140px, 166px));
-            gap: 9px;
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 7px;
             align-items: center;
         }
 
-        @media (max-width: 640px) {
-            .island-row { flex-direction: column; align-items: flex-start; }
-            .prefix-pills { width: 100%; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-        }
-
         .prefix-pill {
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 13px;
-            font-weight: 700;
-            line-height: 1.28;
+            font-family: var(--ui-font);
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
             letter-spacing: 0;
-            width: 100%;
-            padding: 3px 9px;
+            width: var(--pfx-pill-w, auto);
+            flex-shrink: 0;
+            box-sizing: border-box;
+            padding: 2px 9px;
             border-radius: 6px;
             display: inline-flex;
             align-items: center;
@@ -994,18 +1211,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .pfx-icon {
             font-family: sans-serif;
             font-weight: 900;
-            font-size: 12px;
+            font-size: 11px;
         }
 
         /* Config Legend (compact single-row bar with balanced cushion) */
         .config-legend {
+            font-family: var(--ui-font);
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 7px;
             padding: 6px 12px;
             margin: 0 0 11px 0;
-            font-size: 12.5px;
-            line-height: 1.3;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.35;
         }
 
         .legend-items { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; }
@@ -1014,14 +1233,38 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .legend-color.route-map { background: transparent; border: 1.8px solid #e65100; }
         .legend-color.prefix-list { background: transparent; border: 1.8px solid #1565c0; }
         .legend-color.community-list { background: transparent; border: 1.8px solid #2e7d32; }
-        .legend-color.island-blue { background: #B8DCF9; }
-        .legend-color.island-purple { background: #E2C0E8; }
+        .legend-color.island-blue { background: #A9D4FA; }
+        .legend-color.island-purple { background: #E5CCF0; }
+        .legend-color.island-brown { background: #ECCFB1; }
         .legend-color.func-level {
-            background: linear-gradient(135deg, #B8DCF9 0%, #B8DCF9 50%, #E2C0E8 50%, #E2C0E8 100%);
+            background: linear-gradient(135deg, #A9D4FA 0%, #A9D4FA 50%, #E5CCF0 50%, #E5CCF0 100%);
         }
+        .legend-color.func-level-3 {
+            background: linear-gradient(135deg, #A9D4FA 0%, #A9D4FA 34%, #E5CCF0 34%, #E5CCF0 67%, #ECCFB1 67%, #ECCFB1 100%);
+        }
+        .legend-color.func-level-blue { background: #A9D4FA; }
+        .legend-color.func-level-purple { background: #E5CCF0; }
+        .legend-color.func-level-brown { background: #ECCFB1; }
         .legend-color.joint-level { background: #dcd7ff; border: 1.5px dashed #5b54d6; }
         .legend-color.empty-level {
-            background: linear-gradient(135deg, rgba(184, 220, 249, 0.55) 0%, rgba(184, 220, 249, 0.55) 50%, rgba(226, 192, 232, 0.55) 50%, rgba(226, 192, 232, 0.55) 100%);
+            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 34%, #F3E6F8 34%, #F3E6F8 67%, #e4e9f0 67%, #e4e9f0 100%);
+            border: 1px solid #b6c2d1;
+        }
+        .legend-color.empty-level-3 {
+            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 25%, #F3E6F8 25%, #F3E6F8 50%, #F6E7D7 50%, #F6E7D7 75%, #e4e9f0 75%, #e4e9f0 100%);
+            border: 1px solid #b6c2d1;
+        }
+        .legend-color.empty-level-blue {
+            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 50%, #e4e9f0 50%, #e4e9f0 100%);
+            border: 1px solid #b6c2d1;
+        }
+        .legend-color.empty-level-purple {
+            background: linear-gradient(135deg, #F3E6F8 0%, #F3E6F8 50%, #e4e9f0 50%, #e4e9f0 100%);
+            border: 1px solid #b6c2d1;
+        }
+        .legend-color.empty-level-brown {
+            background: linear-gradient(135deg, #F6E7D7 0%, #F6E7D7 50%, #e4e9f0 50%, #e4e9f0 100%);
+            border: 1px solid #b6c2d1;
         }
 
         /* Wrapper for Router Collapsibles + SVG Joint & Ref->Def Dashed Connector Overlays */
@@ -1102,7 +1345,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .config-router-tabs {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 2px;
+            height: 28px;
+            box-sizing: border-box;
+            padding: 3px;
+            background: #eef2f8;
+            border-radius: 7px;
             margin: 0 0 0 auto;
             flex-shrink: 0;
         }
@@ -1112,31 +1360,32 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             align-items: center;
             justify-content: center;
             gap: 4px;
-            padding: 3px 10px;
-            background: #f8fafc;
-            border: 1.5px solid #cbd5e1;
-            border-radius: 6px;
+            height: 22px;
+            box-sizing: border-box;
+            padding: 0 10px;
+            background: transparent;
+            border: none;
+            border-radius: 5px;
             cursor: pointer;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: var(--ui-font);
             font-size: 12.5px;
-            font-weight: 700;
-            line-height: 1.28;
-            color: #475569;
+            font-weight: 600;
+            line-height: 1;
+            color: #435676;
             white-space: nowrap;
-            transition: all 0.18s ease;
+            transition: all 0.16s ease;
         }
 
         .config-router-tab:hover {
-            background: #eef2ff;
-            border-color: #93a3f8;
-            color: #4355c8;
+            background: #f6f7ff;
+            color: var(--blue);
         }
 
         .config-router-tab.expanded {
-            background: #667eea;
-            border-color: #5568d8;
-            color: #ffffff;
-            box-shadow: 0 2px 5px rgba(102, 126, 234, 0.25);
+            background: #ffffff;
+            color: #4c58c9;
+            font-weight: 700;
+            box-shadow: 0 1px 3px rgba(76, 88, 201, 0.15);
         }
 
         .config-caret {
@@ -1171,7 +1420,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             right: 9px;
             z-index: 4;
             padding: 2px 9px;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: var(--ui-font);
             font-size: 11.5px;
             font-weight: 700;
             line-height: 1.35;
@@ -1191,7 +1440,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .config-content {
             background: white;
-            padding: 10px 12px 10px 14px;
+            padding: 10px 12px 10px 7px;
             display: none;
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
             font-size: 13.5px;
@@ -1220,28 +1469,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .config-line {
+            position: relative;
             margin: 0 !important;
-            padding: 0 4px !important;
+            padding: 0 6px 0 16px !important;
             line-height: 1.46 !important;
             display: block;
             white-space: pre;
-            border-radius: 2px;
+            border-radius: 3px;
             transition: background-color 0.15s ease;
         }
 
         .config-line.config-line-obj-hover {
-            background-color: rgba(184, 220, 249, 0.30) !important;
+            background-color: rgba(169, 212, 250, 0.30) !important;
         }
 
         .config-line.config-line-obj-hover.island-purple-hover {
-            background-color: rgba(226, 192, 232, 0.30) !important;
+            background-color: rgba(229, 204, 240, 0.34) !important;
+        }
+
+        .config-line.config-line-obj-hover.island-brown-hover {
+            background-color: rgba(236, 207, 177, 0.34) !important;
+        }
+
+        .config-line.config-line-obj-hover.island-gray-hover {
+            background-color: rgba(148, 163, 184, 0.14) !important;
         }
 
         .config-line-number { color: #666; font-weight: normal; }
 
-        /* Exact SpecLens Blue (#B8DCF9) & Purple (#E2C0E8) Island Subspec Highlights */
+        /* Balanced PEC Subspec Highlights: 1st = Blue (#A9D4FA), 2nd = Purple (#E5CCF0), 3rd = Brown (#ECCFB1) */
         .config-field {
-            background: #B8DCF9;
+            background: #A9D4FA;
             color: #000;
             padding: 1px 4px;
             border-radius: 3px;
@@ -1254,7 +1512,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .config-field.island-purple {
-            background: #E2C0E8;
+            background: #E5CCF0;
+        }
+
+        .config-field.island-brown {
+            background: #ECCFB1;
+        }
+
+        .config-field.light-pec-subspec,
+        .config-field.island-blue.light-pec-subspec {
+            background: #D5EAFC;
+        }
+
+        .config-field.island-purple.light-pec-subspec {
+            background: #F3E6F8;
+        }
+
+        .config-field.island-brown.light-pec-subspec {
+            background: #F6E7D7;
+        }
+
+        .config-field.island-gray {
+            background: #e4e9f0;
         }
 
         .config-field.kind-route-map { color: #e65100; }
@@ -1267,16 +1546,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             outline-offset: 0px;
         }
 
-        .config-field.empty-subspec {
-            background: rgba(220, 240, 255, 0.5);
-        }
-
-        .config-field.island-purple.empty-subspec {
-            background: rgba(240, 220, 250, 0.5);
+        .config-field.empty-subspec,
+        .config-field.island-purple.empty-subspec,
+        .config-field.island-brown.empty-subspec,
+        .config-field.island-gray.empty-subspec {
+            background: rgba(226, 232, 240, 0.44);
         }
 
         .config-field.island-muted:not(:hover):not(.config-field-showing-tooltip) {
-            background: transparent !important;
+            background: rgba(226, 232, 240, 0.24) !important;
             outline: none !important;
         }
 
@@ -1292,10 +1570,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .config-field:hover,
-        .config-field.config-field-showing-tooltip {
+        .config-field.config-field-showing-tooltip,
+        .config-field.config-field-pinned {
             background: #78909c !important;
             color: #fff !important;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .config-field.config-field-pinned {
+            outline: 2px solid #4338ca !important;
+            outline-offset: 1px;
         }
 
         .highlight-route-map { color: #e65100 !important; font-weight: 600 !important; }
@@ -1320,49 +1604,94 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .config-line-highlighted {
             background-color: #fff3cd !important;
-            border-left: 4px solid #ffc107 !important;
-            padding-left: 8px !important;
         }
 
         .config-line-highlighted-removed {
             background-color: #ffebee !important;
-            border-left: 4px solid #d32f2f !important;
-            padding-left: 8px !important;
         }
 
         .config-line-highlighted-added,
         .config-line-added-display {
             background-color: #e8f5e9 !important;
-            border-left: 4px solid #388e3c !important;
-            padding-left: 8px !important;
         }
 
-        .config-line-highlighted .config-field:not(.island-purple):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field:not(.island-purple):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field:not(.island-purple):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field:not(.island-purple):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
-            background: #8FC5E8;
+        .config-line-highlighted-removed::before {
+            content: '-';
+            position: absolute;
+            left: 4px;
+            top: 0;
+            color: #c62828;
+            font-weight: 700;
+            pointer-events: none;
+            user-select: none;
         }
 
-        .config-line-highlighted .config-field.island-purple:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field.island-purple:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field.island-purple:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field.island-purple:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
-            background: #C99DD4;
+        .config-line-highlighted-added::before,
+        .config-line-added-display::before {
+            content: '+';
+            position: absolute;
+            left: 4px;
+            top: 0;
+            color: #2e7d32;
+            font-weight: 700;
+            pointer-events: none;
+            user-select: none;
         }
 
-        .config-line-highlighted .config-field:not(.island-purple).empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field:not(.island-purple).empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field:not(.island-purple).empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field:not(.island-purple).empty-subspec:not(:hover):not(.config-field-showing-tooltip) {
-            background: rgba(180, 220, 255, 0.75);
+        .config-line-highlighted .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+            background: #82BEF0;
         }
 
-        .config-line-highlighted .config-field.island-purple.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field.island-purple.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field.island-purple.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field.island-purple.empty-subspec:not(:hover):not(.config-field-showing-tooltip) {
-            background: rgba(220, 200, 240, 0.75);
+        .config-line-highlighted .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+            background: #C1DFF9;
+        }
+
+        .config-line-highlighted .config-field.island-purple:not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field.island-purple:not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field.island-purple:not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field.island-purple:not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+            background: #D2ADE3;
+        }
+
+        .config-line-highlighted .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+            background: #E9D3F2;
+        }
+
+        .config-line-highlighted .config-field.island-brown:not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field.island-brown:not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field.island-brown:not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field.island-brown:not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+            background: #DFB88F;
+        }
+
+        .config-line-highlighted .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+            background: #EED7BE;
+        }
+
+        .config-line-highlighted .config-field.island-gray:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field.island-gray:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field.island-gray:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field.island-gray:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+            background: #d2dbe6;
+        }
+
+        .config-line-highlighted .config-field.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field.empty-subspec:not(:hover):not(.config-field-showing-tooltip) {
+            background: rgba(214, 222, 233, 0.60);
         }
 
         /* Exact SpecLens Tooltip (2 clean sections: structured translation + complete formula) */
@@ -1386,6 +1715,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .tooltip.show { opacity: 1; visibility: visible; }
+        .tooltip.option-tooltip { width: max-content; max-width: min(880px, 100vw - 20px); }
+        @media (max-width: 720px) {
+            .option-tooltip .subspec-in, .option-tooltip .subspec-req {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+        }
 
         .tooltip-translated {
             color: #000 !important;
@@ -1398,9 +1734,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             margin-bottom: 5px;
         }
 
-        .subspec-default-op {
-            color: #858585;
-        }
+        .subspec-action { color: #ff8800; font-weight: 900; }
+        .subspec-community { color: #0080ff; font-weight: 900; }
+        .subspec-number { color: #16a34a; font-weight: 900; }
 
         .joint-header-line {
             color: #4338ca;
@@ -1469,7 +1805,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .subspec-table tr.subspec-inout-hdr td {
-            color: #444;
             font-size: 12.5px;
             font-weight: 800;
             border-bottom: 1px solid #bcbcbc;
@@ -1501,7 +1836,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .subspec-in {
-            color: #000;
+            color: #555;
             white-space: nowrap;
             padding-right: 10px !important;
         }
@@ -1547,6 +1882,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .subspec-pfx {
+            color: #000;
             white-space: nowrap;
             padding-right: 10px !important;
         }
@@ -1590,12 +1926,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         /* Question & Options (harmonious outer/inner frame & vertical rhythm) */
         .question-text {
-            font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
-            font-size: 15.5px;
-            font-weight: 525;
-            margin-bottom: 12px;
-            line-height: 1.44;
-            color: #2c3e50;
+            font-family: var(--ui-font);
+            font-size: 13.8px;
+            font-weight: 450;
+            margin-bottom: 11px;
+            line-height: 1.5;
+            color: #24364e;
+        }
+
+        .question-text span[style*="red"] {
+            color: #c62828 !important;
+            font-weight: 600;
         }
 
         .question-options { margin-top: 4px; }
@@ -1613,25 +1954,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .option-item:hover {
-            border-color: #b8c4ea;
+            border-color: #b4bff0;
             background: #fcfdff;
         }
 
         .option-item.option-preview-active {
             border-color: #667eea;
-            background: #f6f8ff;
-            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.15);
+            background: #f6f7ff;
+            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.14);
         }
 
         .option-item.option-preview-active .config-reference {
-            color: #004499;
+            color: #3f4eb8;
             font-weight: 700 !important;
             text-decoration-style: solid;
         }
 
         .option-item input[type="checkbox"] {
             margin-right: 12px;
-            transform: scale(1.2);
+            transform: scale(1.18);
             accent-color: #667eea;
             cursor: pointer;
             flex-shrink: 0;
@@ -1678,17 +2019,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .user-notes-input {
             display: block;
             width: 100%;
-            min-height: 62px;
-            height: 66px;
-            margin: 14px 0 0 0;
-            padding: 9px 13px;
+            min-height: 60px;
+            height: 64px;
+            margin: 13px 0 0 0;
+            padding: 8px 12px;
             border: 1.5px solid #d8dee9;
             border-radius: 8px;
             background: #f9fafc;
-            font-family: 'Times New Roman', 'Noto Serif CJK SC', 'Songti SC', Times, serif;
-            font-size: 15px;
-            line-height: 1.45;
-            color: #2c3e50;
+            font-family: var(--ui-font);
+            font-size: 13.2px;
+            font-weight: 400;
+            line-height: 1.48;
+            color: #1e293b;
             resize: vertical;
             transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
         }
@@ -1704,48 +2046,52 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
         }
 
-        .btn-container { display: flex; justify-content: center; gap: 16px; margin-top: 16px; width: 100%; }
-        .panel-questions .btn-container { margin-top: 16px; }
-        .panel-questions .btn { padding: 12px 26px; font-size: 1.05em; }
+        .btn-container { display: flex; justify-content: center; gap: 16px; margin-top: 14px; width: 100%; }
+        .panel-questions .btn-container { margin-top: 14px; }
+        .panel-questions .btn { padding: 10px 22px; font-size: 14.5px; }
         .btn-container .btn { width: 100%; flex: 1; }
 
         .btn, .submit-survey-btn {
-            padding: 13px 28px;
-            font-size: 1.05em;
+            padding: 10px 24px;
+            font-family: var(--ui-font);
+            font-size: 14.5px;
             border-radius: 8px;
             cursor: pointer;
-            transition: all 0.25s ease;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
             border: none;
-            font-weight: bold;
+            font-weight: 600;
         }
 
-        .btn-primary, .submit-survey-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary, .submit-survey-btn { background: var(--theme-grad); color: white; }
         .btn-primary:hover, .submit-survey-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.28); }
         .btn-secondary { background: #64748b; color: white; }
-        .btn-secondary:hover { background: #475569; transform: translateY(-1px); }
+        .btn-secondary:hover { background: #475569; }
 
         /* Start screen */
-        .start-screen { text-align: center; padding: 18px 12px 28px 12px; }
+        .start-screen { text-align: center; padding: 20px 12px 28px 12px; }
         .start-info {
             background: white;
-            border-radius: 10px;
-            padding: 26px 32px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 24px 30px;
             margin: 8px auto;
             max-width: 780px;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            box-shadow: 0 2px 6px rgba(18, 47, 80, 0.04);
             text-align: left;
         }
         .start-info h3 {
-            color: #667eea;
-            margin-bottom: 14px;
-            padding-bottom: 8px;
-            border-bottom: 2px solid #667eea;
-            font-size: 1.26em;
+            color: var(--ink);
+            font-family: var(--ui-font);
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--line-soft);
+            font-size: 16.5px;
+            font-weight: 650;
         }
         .start-info ul { list-style: none; padding: 0; }
-        .start-info li { padding: 10px 0; border-bottom: 1px solid #f1f5f9; line-height: 1.55; color: #334155; }
+        .start-info li { padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; line-height: 1.58; color: #334155; }
         .start-info li:last-child { border-bottom: none; }
-        .start-info li::before { content: "✓ "; color: #27ae60; font-weight: bold; margin-right: 8px; }
+        .start-info li::before { content: "✓ "; color: #08785f; font-weight: bold; margin-right: 8px; }
         .start-info .btn-container { margin-top: 22px; }
         .start-info .btn-container .btn { max-width: 240px; }
 
@@ -1754,41 +2100,44 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .completion-description {
             text-align: center;
             background: white;
-            border-radius: 10px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
             padding: 20px 26px;
-            margin-bottom: 16px;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-        }
-        .completion-description h2 { color: #667eea; font-size: 1.55em; margin-bottom: 8px; }
-        .completion-text { font-size: 16px; color: #475569; line-height: 1.58; }
-        .completion-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        @media (max-width: 1200px) { .completion-layout { grid-template-columns: 1fr; } }
-        .completion-card { background: white; border-radius: 10px; padding: 20px 24px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
-        .completion-card h3 {
-            color: #667eea;
-            font-size: 1.24em;
-            padding-bottom: 7px;
             margin-bottom: 14px;
-            border-bottom: 2px solid #667eea;
+            box-shadow: 0 2px 4px rgba(18, 47, 80, 0.03);
+        }
+        .completion-description h2 { color: var(--ink); font-family: var(--ui-font); font-size: 19px; font-weight: 680; margin-bottom: 8px; }
+        .completion-text { font-size: 14px; color: #475569; line-height: 1.6; }
+        .completion-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        @media (max-width: 1200px) { .completion-layout { grid-template-columns: 1fr; } }
+        .completion-card { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; box-shadow: 0 2px 4px rgba(18, 47, 80, 0.03); }
+        .completion-card h3 {
+            color: var(--ink);
+            font-family: var(--ui-font);
+            font-size: 15px;
+            font-weight: 650;
+            padding-bottom: 9px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--line-soft);
             text-align: left;
         }
         .sus-scale-legend { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; }
         .sus-likert-labels, .sus-likert-scale { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; gap: 6px; }
-        .sus-likert-labels span { font-size: 12px; color: #475569; font-weight: 600; }
-        .sus-question { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; font-size: 15px; }
-        .sus-question label { display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; }
-        .sus-likert-option input[type="radio"] { transform: scale(1.18); accent-color: #667eea; cursor: pointer; }
+        .sus-likert-labels span { font-size: 11.8px; color: #475569; font-weight: 600; }
+        .sus-question { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; font-size: 13.8px; }
+        .sus-question label { display: block; margin-bottom: 6px; font-weight: 550; color: #24364e; }
+        .sus-likert-option input[type="radio"] { transform: scale(1.16); accent-color: #667eea; cursor: pointer; }
         .survey-question { margin-bottom: 16px; }
-        .survey-question label { display: block; font-weight: 600; margin-bottom: 8px; color: #2c3e50; font-size: 15.5px; }
-        .survey-question textarea { width: 100%; min-height: 110px; padding: 11px 13px; border: 1.5px solid #d8dee9; border-radius: 8px; font-family: inherit; font-size: 15px; resize: vertical; background: #f9fafc; }
+        .survey-question label { display: block; font-weight: 550; margin-bottom: 8px; color: #24364e; font-size: 14px; }
+        .survey-question textarea { width: 100%; min-height: 110px; padding: 10px 12px; border: 1.5px solid #d8dee9; border-radius: 8px; font-family: var(--ui-font); font-size: 13.5px; resize: vertical; background: #f9fafc; }
         .survey-question textarea:focus { outline: none; border-color: #667eea; background: #ffffff; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12); }
         .completion-buttons { display: flex; gap: 12px; margin-top: 18px; }
         .completion-buttons button { flex: 1; }
 
-        .answer-navigation-container { background: white; margin-bottom: 16px; padding: 11px 18px; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+        .answer-navigation-container { background: white; border: 1px solid var(--line); margin-bottom: 14px; padding: 10px 16px; border-radius: 12px; box-shadow: 0 2px 4px rgba(18, 47, 80, 0.03); }
         .answer-navigation-row { display: flex; justify-content: space-between; align-items: center; }
         .answer-nav-buttons { display: flex; gap: 10px; }
-        .answer-nav-buttons .btn { padding: 8px 18px; font-size: 0.95em; border-radius: 7px; }
+        .answer-nav-buttons .btn { padding: 7px 16px; font-size: 13.5px; border-radius: 7px; }
         .answer-page { display: none; }
         .answer-page.active { display: block; }
         .answer-option-checkmark {
@@ -1799,21 +2148,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .answer-option-checkmark.incorrect { background: #dc2626; }
         .answer-explanation {
             background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-            padding: 15px 18px; margin-top: 14px; font-size: 15.5px; line-height: 1.55; white-space: pre-line; color: #2c3e50;
+            padding: 14px 17px; margin-top: 14px; font-family: var(--ui-font); font-size: 13.8px; font-weight: 420; line-height: 1.58; white-space: pre-line; color: #24364e;
         }
-        .answer-explanation h4 { color: #667eea; margin-bottom: 8px; font-size: 1.12em; }
+        .answer-explanation h4 { color: var(--ink); font-family: var(--ui-font); margin-bottom: 8px; font-size: 14.5px; font-weight: 650; }
         .answer-explanation code {
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 13.5px;
+            font-size: 12.8px;
             background: #eef2f7;
             padding: 1px 5px;
             border-radius: 4px;
         }
 
-        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.45); }
-        .modal-content { background: white; margin: 12% auto; padding: 26px 28px; border-radius: 10px; width: 90%; max-width: 460px; text-align: center; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); }
-        .modal h3 { color: #667eea; margin-bottom: 14px; font-size: 1.35em; }
-        .modal p { margin-bottom: 22px; line-height: 1.55; color: #475569; font-size: 15.5px; }
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(17, 36, 61, 0.36); }
+        .modal-content { background: white; border: 1px solid var(--line); margin: 12% auto; padding: 24px 26px; border-radius: 12px; width: 90%; max-width: 460px; text-align: center; box-shadow: 0 20px 60px rgba(24, 41, 66, 0.22); }
+        .modal h3 { color: var(--ink); font-family: var(--ui-font); margin-bottom: 12px; font-size: 16.5px; font-weight: 650; }
+        .modal p { margin-bottom: 20px; line-height: 1.55; color: #475569; font-size: 14px; }
         .modal-buttons { display: flex; justify-content: center; gap: 12px; }
         .modal-buttons .btn { padding: 10px 22px; font-size: 0.98em; }
         .netlify-form-hidden { display: none; }
@@ -1840,32 +2189,40 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <input type="hidden" name="bot-field">
     </form>
 
+    <header class="bar">
+        <div class="barin">
+            <div class="brand">
+                <span class="brand-name">SpecLoom</span>
+                <h1 id="header-title">Explainable Network Configuration Repair via Functional Subspecifications - User Study</h1>
+            </div>
+            <div class="bar-right">
+                <div class="header-status-row" id="progressBarContainer" style="display: none;">
+                    <div class="progress-text">
+                        <span id="progressLabel">Question</span> <span id="currentQuestion">1</span> / <span id="totalQuestionsNum">2</span>
+                    </div>
+                    <span aria-hidden="true">·</span>
+                    <div class="timer">
+                        <span id="totalTimeLabel">Total Time</span>: <span id="totalTimer">00:00</span> ·
+                        <span id="currentQuestionLabel">Current Question</span>: <span id="questionTimer">00:00</span>
+                    </div>
+                </div>
+                <div class="language-switcher" id="langSwitcher">
+                    <button class="lang-btn" id="lang-en" onclick="switchLanguage('en')">English</button>
+                    <button class="lang-btn" id="lang-zh" onclick="switchLanguage('zh')">中文</button>
+                </div>
+                <button class="fixed-bar-toggle-btn active" id="fixedBarToggleBtn" onclick="toggleFixedBar()">
+                    <span id="fixedBarToggleText">Hide Fixed Bar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
     <div class="fixed-top-bar" id="fixedTopBar">
         <div class="fixed-topology-mini" id="fixedTopologyMini"></div>
         <div class="fixed-question-instruction" id="fixedQuestionInstruction"></div>
     </div>
 
     <div class="container">
-        <div class="header">
-            <h1 id="header-title">Explainable Network Configuration Repair via Functional Subspecifications - User Study</h1>
-            <div class="header-status-row" id="progressBarContainer" style="display: none;">
-                <div class="progress-text">
-                    <span id="progressLabel">Question</span> <span id="currentQuestion">1</span> / <span id="totalQuestionsNum">2</span>
-                </div>
-                <div class="timer">
-                    <span id="totalTimeLabel">Total Time</span>: <span id="totalTimer">00:00</span> |
-                    <span id="currentQuestionLabel">Current Question</span>: <span id="questionTimer">00:00</span>
-                </div>
-            </div>
-            <div class="language-switcher" id="langSwitcher">
-                <button class="lang-btn" id="lang-en" onclick="switchLanguage('en')">English</button>
-                <button class="lang-btn" id="lang-zh" onclick="switchLanguage('zh')">中文</button>
-            </div>
-            <button class="fixed-bar-toggle-btn active" id="fixedBarToggleBtn" onclick="toggleFixedBar()">
-                <span id="fixedBarToggleText">Hide Fixed Bar</span>
-            </button>
-        </div>
-
         <div id="testContent"></div>
     </div>
 
@@ -1909,19 +2266,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 totalTimeLabel: 'Total Time',
                 currentQuestionLabel: 'Current Question',
                 networkTopology: 'Network Topology',
-                showSymbolicRib: 'Show Symbolic RIB',
-                showingSymbolicRib: 'Symbolic RIB: ON',
+                expectedRibLabel: 'Expected RIB',
+                symbolicRibNoneSuffix: ' (none)',
                 networkSpec: 'Network Specification',
-                coreConfig: 'Core Configuration Fragment',
-                coreConfigWithSubspecs: 'Core Configuration Fragment (with subspecs annotations)',
+                coreConfig: 'Network Configurations (Without Subspecs)',
+                coreConfigWithSubspecs: 'Network Configurations (With Subspecs)',
                 maintenanceTask: 'Repair Task',
-                prefixBarTitle: 'Prefixes — click a prefix to highlight its Symbolic RIB & functional subspecs:',
+                prefixBarTitle: 'Prefixes — click a prefix to highlight its Expected RIB & functional subspecs:',
                 prefixBarHint: '(click active prefix again to show all)',
                 prefixSatisfiedLabel: 'Satisfied:',
                 prefixViolatedLabel: 'Violated:',
-                functionalSubspecs: 'functional subspecs',
-                jointLevelSubspecs: 'joint functional subspecs',
-                emptyLevelSubspecs: 'empty / non-repair subspecs',
+                pecHeaderLabel: 'Prefix Equivalence Classes (PECs):',
+                prefixesHeaderLabel: 'Prefixes:',
+                functionalSubspecs: 'repair functional subspecs',
+                jointLevelSubspecs: 'joint repair subspecs',
+                emptyLevelSubspecs: 'non-repair functional subspecs',
+                emptyLevelSubspecsShort: 'non-repair ...',
                 userNotes: 'Question Notes',
                 userNotesPlaceholder: 'Record any thoughts, observations, or notes about this question...',
                 nextQuestion: 'Next Question',
@@ -1978,19 +2338,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 totalTimeLabel: '总时间',
                 currentQuestionLabel: '当前问题',
                 networkTopology: '网络拓扑',
-                showSymbolicRib: '显示 Symbolic RIB',
-                showingSymbolicRib: '已显示 Symbolic RIB',
+                expectedRibLabel: '期望 RIB',
+                symbolicRibNoneSuffix: '（无）',
                 networkSpec: '网络规约',
-                coreConfig: '核心配置片段',
-                coreConfigWithSubspecs: '核心配置片段（带子规约提示注释）',
+                coreConfig: '网络配置（无子规约）',
+                coreConfigWithSubspecs: '网络配置（含子规约）',
                 maintenanceTask: '修复任务',
-                prefixBarTitle: '路由前缀 — 点击前缀查看对应 Symbolic RIB 条目与函数子规约：',
+                prefixBarTitle: '路由前缀 — 点击前缀查看对应期望 RIB 条目与函数子规约：',
                 prefixBarHint: '（再次点击已选前缀可显示全部）',
                 prefixSatisfiedLabel: '正确前缀：',
                 prefixViolatedLabel: '错误前缀：',
-                functionalSubspecs: '函数子规约',
-                jointLevelSubspecs: '联合函数子规约',
-                emptyLevelSubspecs: '空 / 不可单独修复子规约',
+                pecHeaderLabel: '前缀等价类 (PEC)：',
+                prefixesHeaderLabel: '路由前缀：',
+                functionalSubspecs: '修复函数子规约',
+                jointLevelSubspecs: '联合修复函数子规约',
+                emptyLevelSubspecs: '非修复函数子规约',
+                emptyLevelSubspecsShort: '非修复...',
                 userNotes: '问题笔记',
                 userNotesPlaceholder: '记录您对此问题的任何想法、观察或笔记...',
                 nextQuestion: '下一题',
@@ -2380,6 +2743,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             return '';
         }
 
+        function pecColorToClass(c) {
+            if (c === 'purple') return 'island-purple';
+            if (c === 'brown') return 'island-brown';
+            if (c === 'gray') return 'island-gray';
+            return 'island-blue';
+        }
+
         function renderLineWithSubspecs(rawLine, objectsMap, showSubspecs, cat, scope) {
             let line = escapeHtml(rawLine);
             const anchorRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
@@ -2397,51 +2767,72 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                         objId = rawTarget.slice(4);
                     }
                     const meta = objectsMap[objId];
-                    const isLight = !meta || !meta.canRepair;
+                    const canRep = Boolean(meta && meta.canRepair);
+                    const hasPres = Boolean(meta && meta.hasPreserve);
+                    const hasLightPec = Boolean(meta && meta.hasLightPec);
+                    const isEmpty = !canRep && !hasPres;
                     const islId = meta ? (meta.islandId || '') : '';
-                    const islColorCls = (meta && meta.islandColor === 'purple') ? 'island-purple' : 'island-blue';
+                    let islColorCls = 'island-gray';
+                    if (canRep) {
+                        islColorCls = pecColorToClass(meta.islandColor);
+                    } else if (hasLightPec) {
+                        islColorCls = pecColorToClass(meta.lightPecColor);
+                    }
                     const defId = objId.includes('@') ? objId.split('@')[0] : objId;
                     const kCls = kindClassForObjId(defId);
-                    const cls = ['config-field', kCls, islColorCls, isLight ? 'empty-subspec' : ''].filter(Boolean).join(' ');
+                    const cls = [
+                        'config-field',
+                        kCls,
+                        islColorCls,
+                        hasLightPec ? 'light-pec-subspec' : '',
+                        isEmpty ? 'empty-subspec' : ''
+                    ].filter(Boolean).join(' ');
                     return `<span class="${cls}" data-obj-id="${escapeHtml(objId)}" data-def-id="${escapeHtml(defId)}" data-island-id="${escapeHtml(islId)}" data-anchor-role="${anchorRole}" data-scope="${scope}">${label}</span>`;
                 });
             }
             return highlightSyntaxOutsideSpans(line, cat);
         }
 
-        function renderIslandInspector(task) {
+        function renderIslandInspector(task, showSubspecs = true) {
             const islands = task.islands || [];
             if (!islands.length) return '';
-            const zh = (currentLanguage === 'zh');
             const renderChip = (pfx, status) => {
                 const icon = status === 'violated' ? '✗' : '✓';
                 return `<span class="prefix-pill ${status}" data-prefix="${escapeHtml(pfx)}" data-status="${status}"><span class="pfx-icon">${icon}</span><span>${escapeHtml(pfx)}</span></span>`;
             };
+            if (!showSubspecs) {
+                const allChips = [
+                    ...islands.flatMap(isl => (isl.repairPrefixes || []).map(p => ({ p, s: 'violated' }))),
+                    ...islands.flatMap(isl => (isl.protectedPrefixes || []).map(p => ({ p, s: 'intact' })))
+                ].map(item => `
+                    <div class="island-row island-theme-neutral" data-island-id="pfx:${escapeHtml(item.p)}">
+                        <div class="prefix-pills">${renderChip(item.p, item.s)}</div>
+                    </div>
+                `).join('');
+                return `<div class="island-inspector"><div class="pec-header-label">${escapeHtml(texts.prefixesHeaderLabel)}</div><div class="island-rows">${allChips}</div></div>`;
+            }
             const rowsHtml = islands.map((isl) => {
-                const color = isl.color === 'purple' ? 'purple' : 'blue';
-                const lbl = zh ? (isl.labelZh || isl.labelEn || isl.id) : (isl.labelEn || isl.id);
+                const hasViol = Boolean(isl.repairPrefixes && isl.repairPrefixes.length > 0);
+                const color = !hasViol ? 'gray' : (['blue', 'purple', 'brown'].includes(isl.color) ? isl.color : 'blue');
                 const chips = [
                     ...(isl.repairPrefixes || []).map(p => renderChip(p, 'violated')),
                     ...(isl.protectedPrefixes || []).map(p => renderChip(p, 'intact'))
                 ].join('');
                 return `
                     <div class="island-row island-theme-${color}" data-island-id="${escapeHtml(isl.id)}">
-                        <span class="island-row-label">
-                            <span class="island-color-swatch ${color}"></span>
-                            <span>${escapeHtml(lbl)}</span>
-                        </span>
+                        <span class="island-color-swatch ${color}"></span>
                         <div class="prefix-pills">${chips}</div>
                     </div>
                 `;
             }).join('');
-            return `<div class="island-inspector"><div class="island-rows">${rowsHtml}</div></div>`;
+            return `<div class="island-inspector"><div class="pec-header-label">${escapeHtml(texts.pecHeaderLabel)}</div><div class="island-rows">${rowsHtml}</div></div>`;
         }
 
         function renderRouterTabs(task, prefix) {
             return task.routers.map((rObj) => {
                 const rName = rObj.router;
                 const blockId = `${prefix}-cfg-${task.taskNum}-${rName}`;
-                const expanded = (rName === 'R3');
+                const expanded = (rName === 'R1');
                 return `
                     <button type="button" class="config-router-tab ${expanded ? 'expanded' : ''}" data-router="${rName}" data-target="${blockId}" onclick="toggleConfig('${blockId}')">
                         <span class="config-caret ${expanded ? 'expanded' : ''}" id="caret-${blockId}">▶</span>
@@ -2454,6 +2845,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         function renderRouterConfigs(task, showSubspecs, prefix) {
             const cat = categorizeTerms(task.highlights);
             const hasAnyJoint = Object.values(task.jointRepairs || {}).some(arr => arr && arr.length > 0);
+            const violIslands = (task.islands || []).filter(isl => isl.repairPrefixes && isl.repairPrefixes.length > 0);
+            const islColors = [...new Set(violIslands.map(isl => ['blue', 'purple', 'brown'].includes(isl.color) ? isl.color : 'blue'))];
+            let funcCls = 'func-level';
+            let emptyCls = 'empty-level';
+            if (islColors.length === 1) {
+                funcCls = `func-level-${islColors[0]}`;
+                emptyCls = `empty-level-${islColors[0]}`;
+            } else if (islColors.length >= 3) {
+                funcCls = 'func-level-3';
+                emptyCls = 'empty-level-3';
+            }
 
             const legendHtml = `
                 <div class="config-legend">
@@ -2462,9 +2864,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                         <div class="legend-item"><div class="legend-color prefix-list"></div><span>prefix-lists</span></div>
                         <div class="legend-item"><div class="legend-color community-list"></div><span>community-lists</span></div>
                         ${showSubspecs ? `
-                            <div class="legend-item"><div class="legend-color func-level"></div><span>${texts.functionalSubspecs}</span></div>
+                            <div class="legend-item"><div class="legend-color ${funcCls}"></div><span>${texts.functionalSubspecs}</span></div>
                             ${hasAnyJoint ? `<div class="legend-item"><div class="legend-color joint-level"></div><span>${texts.jointLevelSubspecs}</span></div>` : ''}
-                            <div class="legend-item"><div class="legend-color empty-level"></div><span>${texts.emptyLevelSubspecs}</span></div>
+                            <div class="legend-item"><div class="legend-color ${emptyCls}"></div><span class="legend-nonrepair-text" data-full="${escapeHtml(texts.emptyLevelSubspecs)}" data-short="${escapeHtml(texts.emptyLevelSubspecsShort)}">${texts.emptyLevelSubspecs}</span></div>
                         ` : ''}
                     </div>
                 </div>
@@ -2473,7 +2875,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const blocks = task.routers.map((rObj) => {
                 const rName = rObj.router;
                 const blockId = `${prefix}-cfg-${task.taskNum}-${rName}`;
-                const expanded = (rName === 'R3');
+                const expanded = (rName === 'R1');
 
                 const linesHtml = rObj.content.split('\n').map((raw, idx) => {
                     const m = raw.match(/^(\s*)(\d+)(\s+)(.*)$/);
@@ -2501,8 +2903,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function renderDiffOption(rawDiff, task, showSubspecs) {
             const cat = categorizeTerms(task.highlights);
-            const zh = (currentLanguage === 'zh');
-
             return rawDiff.split('\n').map((rawLine) => {
                 const trimmed = rawLine.trim();
                 if (trimmed === '<br>') return `<div class="diff-line diff-spacer"><br></div>`;
@@ -2510,15 +2910,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 if (refMatch) {
                     const router = refMatch[1];
                     const lr = refMatch[2];
-                    const title = zh ? '点击该选项块在原配置中高亮全部修改' : 'Click this option block to highlight all its changes in the configuration';
-                    return `<div class="diff-line diff-context">  <span class="config-reference" data-router="${router}" data-lines="${lr}" title="${escapeHtml(title)}">@@ ${router} Configuration ${lr} @@</span></div>`;
+                    return `<div class="diff-line diff-context">  <span class="config-reference" data-router="${router}" data-lines="${lr}">@@ ${router} Configuration ${lr} @@</span></div>`;
                 }
                 let cls = 'diff-line diff-context';
                 if (trimmed.startsWith('-')) cls = 'diff-line diff-removed';
                 else if (trimmed.startsWith('+')) cls = 'diff-line diff-added';
-                return `<div class="${cls}">${renderLineWithSubspecs(rawLine, task.objects, showSubspecs, cat, 'diff')}</div>`;
+                // Preserve anchors for the left-hand preview only.
+                const source = showSubspecs && trimmed.startsWith('+') ? ` data-source="${escapeHtml(rawLine)}"` : '';
+                return `<div class="${cls}"${source}>${renderLineWithSubspecs(rawLine, task.objects, false, cat, 'diff')}</div>`;
             }).join('');
         }
+
+        const PANEL_ICONS = {
+            network: '<svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/></svg>',
+            target: '<svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+            code: '<svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>',
+            patch: '<svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 3 3 5-6"/></svg>'
+        };
 
         function buildFourPanelHTML(taskIdx, showSubspecs, isReview = false) {
             const task = TASKS[taskIdx];
@@ -2526,10 +2934,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const prefix = isReview ? `ans${taskIdx}` : `q${taskIdx}`;
 
             const optionsHtml = langBundle.question.options.map((opt) => {
+                const target = showSubspecs ? task.optionSubspecs[opt.id] : '';
                 const diffHtml = renderDiffOption(opt.rawDiff, task, showSubspecs);
                 if (!isReview) {
                     return `
-                        <div class="option-item">
+                        <div class="option-item" data-preview-object="${escapeHtml(target)}">
                             <input type="checkbox" id="${opt.id}" name="options" value="${opt.value}">
                             <div class="option-content-wrapper">
                                 <div class="option-diff-content">${diffHtml}</div>
@@ -2540,7 +2949,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     const cls = opt.correct ? 'correct' : 'incorrect';
                     const sym = opt.correct ? '✓' : '✗';
                     return `
-                        <div class="option-item">
+                        <div class="option-item" data-preview-object="${escapeHtml(target)}">
                             <span class="answer-option-checkmark ${cls}">${sym}</span>
                             <div class="option-content-wrapper">
                                 <div class="option-diff-content">${diffHtml}</div>
@@ -2568,46 +2977,158 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <div class="question-layout" data-task-idx="${taskIdx}" data-active-island="">
                     <div class="section panel-topology">
                         <h2 class="topology-heading">
-                            <span>${texts.networkTopology}</span>
-                            <button type="button" class="rib-mode-toggle-btn" onclick="toggleSymbolicRib(this)">${texts.showSymbolicRib}</button>
+                            <span class="ph-title">${PANEL_ICONS.network}<span>${texts.networkTopology}</span></span>
+                            ${showSubspecs ? `<button type="button" class="rib-active-obj-badge" onclick="clearPinnedSubspecInLayout(this.closest('.question-layout'))"></button>` : ''}
                         </h2>
-                        <div class="topology-image">
-                            ${task.svgFull}
+                        <div class="panel-body">
+                            <div class="topology-image">
+                                ${task.svgFull}
+                            </div>
                         </div>
                     </div>
 
                     <div class="section panel-specification">
-                        <h2>${texts.networkSpec}</h2>
-                        <div class="specification-text">${langBundle.spec}</div>
-                        ${renderIslandInspector(task)}
+                        <h2><span class="ph-title">${PANEL_ICONS.target}<span>${texts.networkSpec}</span></span></h2>
+                        <div class="panel-body">
+                            <div class="specification-text">${langBundle.spec}</div>
+                            ${renderIslandInspector(task, showSubspecs)}
+                        </div>
                     </div>
 
                     <div class="section panel-config">
                         <h2 class="config-heading">
-                            <span>${showSubspecs ? texts.coreConfigWithSubspecs : texts.coreConfig}</span>
+                            <span class="ph-title">${PANEL_ICONS.code}<span>${showSubspecs ? texts.coreConfigWithSubspecs : texts.coreConfig}</span></span>
                             <div class="config-router-tabs">${renderRouterTabs(task, prefix)}</div>
                         </h2>
-                        ${renderRouterConfigs(task, showSubspecs, prefix)}
+                        <div class="panel-body">
+                            ${renderRouterConfigs(task, showSubspecs, prefix)}
+                        </div>
                     </div>
 
                     <div class="section panel-questions">
-                        <h2>${texts.maintenanceTask}</h2>
-                        <div class="question-text">${langBundle.question.text}</div>
-                        <div class="question-options">${optionsHtml}</div>
-                        ${extraHtml}
+                        <h2><span class="ph-title">${PANEL_ICONS.patch}<span>${texts.maintenanceTask}</span></span></h2>
+                        <div class="panel-body">
+                            <div class="question-text">${langBundle.question.text}</div>
+                            <div class="question-options">${optionsHtml}</div>
+                            ${extraHtml}
+                        </div>
                     </div>
                 </div>
             `;
         }
 
-        function toggleSymbolicRib(btnEl) {
-            if (!btnEl) return;
-            const panel = btnEl.closest('.panel-topology');
-            const svg = panel ? panel.querySelector('.topo-svg-inline') : null;
-            if (!svg) return;
-            const isSymbolic = svg.classList.toggle('symbolic-mode');
-            btnEl.classList.toggle('active', isSymbolic);
-            btnEl.textContent = isSymbolic ? texts.showingSymbolicRib : texts.showSymbolicRib;
+        let pinnedSubspecField = null;
+
+        function shortObjDisplayName(oid) {
+            if (!oid) return '';
+            if (oid.includes('@')) {
+                const [base, site] = oid.split('@');
+                const bParts = base.split(':');
+                return `${bParts[0].toUpperCase()}: ${bParts[bParts.length - 1]}@${site}`;
+            }
+            const parts = oid.split(':');
+            return parts.length >= 3 ? `${parts[0].toUpperCase()}: ${parts[parts.length - 1]}` : oid;
+        }
+
+        function applyObjectSymbolicRibToLayout(layoutEl, objId) {
+            if (!layoutEl) return;
+            const topoSvg = layoutEl.querySelector('.topo-svg-inline');
+            const badge = layoutEl.querySelector('.rib-active-obj-badge');
+            const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
+            const task = TASKS[taskIdx];
+            if (!topoSvg || !task) return;
+
+            // Reset all per-(router, prefix) rows back to Original Concrete RIB first
+            topoSvg.classList.remove('has-active-obj-rib');
+            topoSvg.querySelectorAll('.rib-row-concrete').forEach(g => {
+                g.classList.remove('rib-sym-hidden', 'rib-dimmed', 'rib-obj-linked');
+            });
+            topoSvg.querySelectorAll('.rib-row-symbolic').forEach(g => {
+                g.classList.remove('rib-sym-active', 'rib-dimmed', 'rib-obj-linked');
+            });
+            topoSvg.querySelectorAll('.rib-origin-row').forEach(g => {
+                g.classList.remove('rib-dimmed', 'rib-obj-linked');
+            });
+
+            if (!objId) {
+                layoutEl.removeAttribute('data-pinned-obj-id');
+                if (badge) {
+                    badge.classList.remove('visible');
+                    badge.textContent = '';
+                }
+                return;
+            }
+
+            const meta = task.objects[objId];
+            const symTargets = (meta && meta.symbolicRibTargets) || [];
+            const linkedTargets = (meta && meta.linkedRibTargets) || [];
+            const hasAnyRibTargets = (symTargets.length + linkedTargets.length) > 0;
+            layoutEl.setAttribute('data-pinned-obj-id', objId);
+            if (badge) {
+                const suffix = !hasAnyRibTargets ? (texts.symbolicRibNoneSuffix || ' (none)') : '';
+                const ribLabel = texts.expectedRibLabel || 'Expected RIB';
+                badge.textContent = `${ribLabel} ← ${shortObjDisplayName(objId)}${suffix}`;
+                badge.classList.add('visible');
+            }
+
+            const symKeySet = new Set(symTargets.map(t => `${t.router}|${t.prefix}`));
+            const objKeySet = new Set();
+            topoSvg.querySelectorAll('.rib-row-symbolic').forEach(g => {
+                if ((g.getAttribute('data-obj') || '') === objId) {
+                    const k = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                    objKeySet.add(k);
+                    symKeySet.add(k);
+                }
+            });
+            const linkedKeySet = new Set([
+                ...symKeySet,
+                ...linkedTargets.map(t => `${t.router}|${t.prefix}`)
+            ]);
+            topoSvg.classList.add('has-active-obj-rib');
+
+            topoSvg.querySelectorAll('.rib-origin-row').forEach(g => {
+                const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                if (linkedKeySet.has(key)) {
+                    g.classList.add('rib-obj-linked');
+                } else {
+                    g.classList.add('rib-dimmed');
+                }
+            });
+
+            topoSvg.querySelectorAll('.rib-row-concrete').forEach(g => {
+                const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                if (symKeySet.has(key)) {
+                    g.classList.add('rib-sym-hidden');
+                } else if (linkedKeySet.has(key)) {
+                    g.classList.add('rib-obj-linked');
+                } else {
+                    g.classList.add('rib-dimmed');
+                }
+            });
+
+            topoSvg.querySelectorAll('.rib-row-symbolic').forEach(g => {
+                const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                const gObj = g.getAttribute('data-obj') || '';
+                if (!symKeySet.has(key)) return;
+                const useThis = objKeySet.has(key) ? (gObj === objId) : (gObj === '');
+                if (useThis) {
+                    g.classList.add('rib-sym-active', 'rib-obj-linked');
+                }
+            });
+        }
+
+        function clearPinnedSubspecInLayout(layoutEl) {
+            if (pinnedSubspecField && (!layoutEl || !pinnedSubspecField.isConnected || pinnedSubspecField.closest('.question-layout') === layoutEl)) {
+                pinnedSubspecField = null;
+            }
+            const root = layoutEl || document;
+            root.querySelectorAll('.config-field-pinned').forEach(el => el.classList.remove('config-field-pinned'));
+            if (layoutEl) {
+                applyObjectSymbolicRibToLayout(layoutEl, '');
+            } else {
+                document.querySelectorAll('.question-layout').forEach(l => applyObjectSymbolicRibToLayout(l, ''));
+            }
+            hideTooltip(true);
         }
 
         function syncConfigFieldHighlights(layoutEl) {
@@ -2616,6 +3137,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const task = TASKS[taskIdx];
             if (!task) return;
             const activeIsland = layoutEl.getAttribute('data-active-island') || '';
+            const activeIslObj = activeIsland ? (task.islands || []).find(isl => isl.id === activeIsland) : null;
+            const activeIsIntactPec = Boolean(activeIslObj && !(activeIslObj.repairPrefixes && activeIslObj.repairPrefixes.length > 0));
             const jointList = (activeIsland && task.jointRepairs && task.jointRepairs[activeIsland]) ? task.jointRepairs[activeIsland] : [];
             const objToJoint = {};
             for (const jg of jointList) {
@@ -2626,31 +3149,63 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             layoutEl.querySelectorAll('.panel-config .config-field').forEach(el => {
                 const oid = el.getAttribute('data-obj-id');
                 const meta = task.objects[oid];
-                el.classList.remove('empty-subspec', 'joint-subspec', 'island-muted');
+                el.classList.remove('empty-subspec', 'light-pec-subspec', 'joint-subspec', 'island-muted', 'island-blue', 'island-purple', 'island-brown', 'island-gray');
                 el.removeAttribute('data-joint-id');
 
                 if (!meta) {
-                    el.classList.add('empty-subspec');
+                    el.classList.add('island-gray', 'empty-subspec');
                     if (activeIsland) el.classList.add('island-muted');
                     return;
                 }
-                if (!meta.canRepair) {
-                    el.classList.add('empty-subspec');
+
+                const baseColorCls = pecColorToClass(meta.islandColor);
+                const lightColorCls = pecColorToClass(meta.lightPecColor || 'blue');
+                const repairsPecs = meta.repairsPecs || [];
+                const protectsPecs = meta.protectsPecs || [];
+                const lightPecIds = meta.lightPecIds || [];
+
+                if (!activeIsland) {
+                    if (meta.canRepair) {
+                        el.classList.add(baseColorCls);
+                    } else if (meta.hasLightPec) {
+                        el.classList.add(lightColorCls, 'light-pec-subspec');
+                    } else if (meta.hasPreserve) {
+                        el.classList.add('island-gray');
+                    } else {
+                        el.classList.add('island-gray', 'empty-subspec');
+                    }
+                    return;
                 }
-                if (activeIsland && meta.islandId !== activeIsland) {
-                    el.classList.add('island-muted');
-                } else if (objToJoint[oid]) {
-                    el.classList.remove('empty-subspec');
-                    el.classList.add('joint-subspec');
+
+                if (activeIsIntactPec) {
+                    // Clicking a gray (INTACT) PEC highlights objects protecting it in soft gray, others in ultra-light whisper gray
+                    if (protectsPecs.includes(activeIsland)) {
+                        el.classList.add('island-gray');
+                    } else {
+                        el.classList.add('island-gray', 'empty-subspec', 'island-muted');
+                    }
+                    return;
+                }
+
+                // Clicking a colored (BROKEN) PEC
+                const activeColorCls = pecColorToClass(activeIslObj ? activeIslObj.color : 'blue');
+                if (objToJoint[oid]) {
+                    el.classList.add(activeColorCls, 'joint-subspec');
                     el.setAttribute('data-joint-id', objToJoint[oid].id);
+                } else if (repairsPecs.includes(activeIsland)) {
+                    el.classList.add(activeColorCls);
+                } else if (protectsPecs.includes(activeIsland) || lightPecIds.includes(activeIsland)) {
+                    el.classList.add(activeColorCls, 'light-pec-subspec');
+                } else {
+                    el.classList.add('island-gray', 'empty-subspec', 'island-muted');
                 }
             });
         }
 
-        // Apply active Island selection to a .question-layout container (updates Island cards, Symbolic RIB SVG, config highlights & joint connectors)
+        // Apply active Island selection to a .question-layout container (updates Island cards, Concrete RIB SVG, config highlights & joint connectors)
         function applyIslandSelection(layoutEl, islandIdStr) {
             if (!layoutEl) return;
-            hideTooltip();
+            clearPinnedSubspecInLayout(layoutEl);
             const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
             const task = TASKS[taskIdx];
             if (!task) return;
@@ -2670,6 +3225,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             for (const pe of (task.prefixes || [])) {
                 pfxInfoByCidr[pe.prefix] = pe;
             }
+            const singlePfxFilter = activeIsland.startsWith('pfx:') ? activeIsland.slice(4) : '';
             const topoSvg = layoutEl.querySelector('.topo-svg-inline');
             if (topoSvg) {
                 topoSvg.classList.toggle('has-active-prefix', Boolean(activeIsland));
@@ -2678,7 +3234,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     const pInfo = pfxInfoByCidr[rowPfx];
                     g.classList.remove('rib-dimmed', 'rib-active-violated', 'rib-active-intact');
                     if (activeIsland) {
-                        if (pInfo && pInfo.islandId === activeIsland) {
+                        const matched = singlePfxFilter ? (rowPfx === singlePfxFilter) : Boolean(pInfo && pInfo.islandId === activeIsland);
+                        if (matched && pInfo) {
                             g.classList.add(pInfo.status === 'violated' ? 'rib-active-violated' : 'rib-active-intact');
                         } else {
                             g.classList.add('rib-dimmed');
@@ -2786,8 +3343,53 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             return { transHtml: meta.full[langKey], formula: meta.full.formula };
         }
 
+        function syncPrefixPillWidths(root = document) {
+            root.querySelectorAll('.island-inspector').forEach(insp => {
+                const pills = insp.querySelectorAll('.prefix-pill');
+                if (!pills.length) return;
+                insp.style.removeProperty('--pfx-pill-w');
+                let maxW = 0;
+                pills.forEach(p => { maxW = Math.max(maxW, p.getBoundingClientRect().width); });
+                if (maxW > 0) insp.style.setProperty('--pfx-pill-w', `${Math.ceil(maxW + 8)}px`);
+            });
+        }
+
+        let legendResizeObserver = null;
+
+        function syncConfigLegends(root = document) {
+            root.querySelectorAll('.config-legend .legend-items').forEach(listEl => {
+                if (listEl.offsetParent === null) return;
+                const items = listEl.querySelectorAll('.legend-item');
+                const nonRepairSpan = listEl.querySelector('.legend-nonrepair-text');
+                if (items.length < 2 || !nonRepairSpan) return;
+                const fullText = nonRepairSpan.getAttribute('data-full') || '';
+                const shortText = nonRepairSpan.getAttribute('data-short') || fullText;
+                if (nonRepairSpan.textContent !== fullText) {
+                    nonRepairSpan.textContent = fullText;
+                }
+                const firstTop = items[0].offsetTop;
+                const lastTop = items[items.length - 1].offsetTop;
+                if (lastTop > firstTop + 4) {
+                    nonRepairSpan.textContent = shortText;
+                    nonRepairSpan.setAttribute('title', fullText);
+                } else {
+                    nonRepairSpan.removeAttribute('title');
+                }
+            });
+        }
+
+        function observeConfigLegends(root = document) {
+            if (typeof ResizeObserver === 'undefined') return;
+            if (!legendResizeObserver) {
+                legendResizeObserver = new ResizeObserver(() => syncConfigLegends());
+            }
+            root.querySelectorAll('.config-legend').forEach(el => legendResizeObserver.observe(el));
+        }
+
         function showQuestion(index) {
-            hideTooltip();
+            endOptionHover();
+            optionField = null;
+            clearPinnedSubspecInLayout(null);
             if (index >= TASKS.length) {
                 showCompletionScreen();
                 return;
@@ -2806,6 +3408,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             // Default to no Island selected (both Islands shown in their Blue & Purple colors)
             const layoutEl = document.querySelector('#testContent .question-layout');
             applyIslandSelection(layoutEl, '');
+            observeConfigLegends(layoutEl || document);
+            requestAnimationFrame(() => {
+                syncPrefixPillWidths(layoutEl || document);
+                syncConfigLegends(layoutEl || document);
+            });
 
             questionStartTime = Date.now();
             document.getElementById('questionTimer').textContent = '00:00';
@@ -2826,10 +3433,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function toggleConfig(blockId) {
-            hideTooltip();
             const content = document.getElementById(blockId);
             if (!content) return;
             const exp = !content.classList.contains('expanded');
+            if (!exp && pinnedSubspecField && content.contains(pinnedSubspecField)) {
+                hideTooltip(true);
+            } else {
+                hideTooltip();
+            }
             setRouterBlockExpanded(blockId, exp);
             const layoutEl = content.closest('.question-layout');
             if (layoutEl) requestAnimationFrame(() => drawJointConnectors(layoutEl));
@@ -2840,28 +3451,30 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             root.querySelectorAll('.option-item.option-preview-active').forEach(el => el.classList.remove('option-preview-active'));
             root.querySelectorAll('.config-reference[data-active]').forEach(el => el.removeAttribute('data-active'));
             root.querySelectorAll('.config-line-added-display').forEach(el => el.remove());
-            root.querySelectorAll('.config-line[data-original-html]').forEach(line => {
-                line.innerHTML = line.getAttribute('data-original-html');
-                line.removeAttribute('data-original-html');
-            });
             root.querySelectorAll('.config-line-highlighted, .config-line-highlighted-removed, .config-line-highlighted-added').forEach(line => {
                 line.classList.remove('config-line-highlighted', 'config-line-highlighted-removed', 'config-line-highlighted-added');
             });
             if (layoutEl) syncConfigFieldHighlights(layoutEl);
         }
 
-        function toggleOptionDiffPreview(optItem) {
+        let optionTimer;
+        let hoverPreview = null;
+        let optionField = null;
+
+        function previewTarget(item) {
+            const oid = item.dataset.previewObject;
+            if (!oid) return null;
+            const panel = item.closest('.question-layout').querySelector('.panel-config');
+            const selector = `.config-field[data-obj-id="${CSS.escape(oid)}"]`;
+            // In a replacement, explain the original reference, not its new alias.
+            return panel.querySelector(`.config-line-highlighted ${selector}`)
+                || panel.querySelector(`.config-line:not(.config-line-added-display) ${selector}`);
+        }
+
+        function showOptionDiffPreview(optItem, scroll = false) {
             const layoutEl = optItem.closest('.question-layout');
-            if (!layoutEl) return;
-            hideTooltip();
-
-            const wasActive = optItem.classList.contains('option-preview-active');
+            hideTooltip(true);
             clearOptionDiffPreview(layoutEl);
-            if (wasActive) {
-                requestAnimationFrame(() => drawJointConnectors(layoutEl));
-                return;
-            }
-
             const diffBox = optItem.querySelector('.option-diff-content');
             if (!diffBox) return;
 
@@ -2904,6 +3517,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 if (content) setRouterBlockExpanded(content.id, shouldExpand);
             });
 
+            const task = TASKS[layoutEl.dataset.taskIdx];
+            const cat = categorizeTerms(task.highlights);
             let firstHighlightedEl = null;
             const recordFirst = (el) => {
                 if (!firstHighlightedEl && el) firstHighlightedEl = el;
@@ -2919,20 +3534,30 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     if (lno > 0) origMap.set(lno, lineEl);
                 });
 
-                const maxDigits = String(hunk.endLine).length;
-                const gutterWidth = Math.max(2, maxDigits + 1);
-                const formatGutter = (sign, lineNo) => {
-                    const numStr = String(lineNo);
-                    const pad = ' '.repeat(Math.max(0, gutterWidth - 1 - numStr.length));
-                    return `${sign}${pad}<span class="config-line-number">${numStr}</span> `;
+                const formatAddedGutter = (lineNo) => {
+                    let leadSpaces = '';
+                    const refOrig = origMap.get(lineNo);
+                    if (refOrig) {
+                        const ns = refOrig.querySelector('.config-line-number');
+                        if (ns && ns.previousSibling && ns.previousSibling.nodeType === Node.TEXT_NODE) {
+                            leadSpaces = ns.previousSibling.nodeValue || '';
+                        }
+                    } else {
+                        const numStr = String(lineNo);
+                        leadSpaces = ' '.repeat(Math.max(0, 2 - numStr.length));
+                    }
+                    return `${leadSpaces}<span class="config-line-number">${lineNo}</span> `;
                 };
 
                 const createAddedDisplayEl = (diffLineEl, displayLineNo) => {
-                    const bodyHtml = diffLineEl.innerHTML.replace(/^\s*\+ ?/, '');
+                    const source = diffLineEl.dataset.source;
+                    const bodyHtml = source
+                        ? renderLineWithSubspecs(source.replace(/^\s*\+ ?/, ''), task.objects, true, cat, 'config')
+                        : diffLineEl.innerHTML.replace(/^\s*\+ ?/, '');
                     const el = document.createElement('span');
                     el.className = 'config-line config-line-added-display';
                     el.setAttribute('data-line', String(displayLineNo));
-                    el.innerHTML = formatGutter('+', displayLineNo) + bodyHtml;
+                    el.innerHTML = formatAddedGutter(displayLineNo) + bodyHtml;
                     const plainBody = (diffLineEl.textContent || '').replace(/^\s*\+ ?/, '').trim();
                     const roleForAdded = /^match\b/i.test(plainBody) ? 'ref' : 'def';
                     el.querySelectorAll('.config-field').forEach(cf => {
@@ -2975,13 +3600,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                             if (numSpan) numSpan.remove();
                             const candTrim = (clone.textContent || '').trim();
                             if (candTrim === '!' && dlTrim !== '!') {
-                                if (!cand.hasAttribute('data-original-html')) {
-                                    cand.setAttribute('data-original-html', cand.innerHTML);
-                                }
-                                const origHtml = cand.getAttribute('data-original-html');
-                                const m = origHtml.match(/^\s*<span class="config-line-number">\d+<\/span>\s(.*)$/);
                                 cand.classList.add('config-line-highlighted');
-                                cand.innerHTML = formatGutter(' ', curOrig) + (m ? m[1] : origHtml);
                                 recordFirst(cand);
                                 lastAnchorEl = cand;
                                 curOrig++;
@@ -2992,18 +3611,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
                         const origEl = origMap.get(curOrig);
                         if (origEl) {
-                            if (!origEl.hasAttribute('data-original-html')) {
-                                origEl.setAttribute('data-original-html', origEl.innerHTML);
-                            }
-                            const origHtml = origEl.getAttribute('data-original-html');
-                            const m = origHtml.match(/^\s*<span class="config-line-number">\d+<\/span>\s(.*)$/);
-                            const origBodyHtml = m ? m[1] : origHtml;
                             if (dl.classList.contains('diff-removed')) {
                                 origEl.classList.add('config-line-highlighted-removed');
-                                origEl.innerHTML = formatGutter('-', curOrig) + origBodyHtml;
                             } else {
                                 origEl.classList.add('config-line-highlighted');
-                                origEl.innerHTML = formatGutter(' ', curOrig) + origBodyHtml;
                             }
                             recordFirst(origEl);
                             lastAnchorEl = origEl;
@@ -3015,16 +3626,114 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
             syncConfigFieldHighlights(layoutEl);
             requestAnimationFrame(() => drawJointConnectors(layoutEl));
-
-            if (firstHighlightedEl) {
-                const r = firstHighlightedEl.getBoundingClientRect();
+            optionField = previewTarget(optItem);
+            const anchor = optionField || firstHighlightedEl;
+            if (scroll && anchor) {
+                const r = anchor.getBoundingClientRect();
                 if (r.top < 70 || r.bottom > window.innerHeight - 40) {
-                    firstHighlightedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    anchor.scrollIntoView({ block: 'center' });
                 }
+            }
+            if (optionField && !hoverPreview) renderTooltipForField(optionField, false);
+        }
+
+        function startOptionHover(item) {
+            const layout = item.closest('.question-layout');
+            const previous = layout.querySelector('.option-preview-active');
+            if (previous === item || !item.dataset.previewObject) return;
+            const expanded = Array.from(layout.querySelectorAll('.config-content.expanded'), el => el.id);
+            const panel = layout.querySelector('.panel-config');
+            const stage = panel.querySelector('.config-routers-stage');
+            const bounds = panel.getBoundingClientRect();
+            const top = stage.getBoundingClientRect().top;
+            panel.style.height = `${bounds.height}px`;
+            panel.style.setProperty('--preview-height', `${Math.max(100, Math.min(bounds.bottom, window.innerHeight) - top - 16)}px`);
+            panel.classList.add('previewing-option');
+            hoverPreview = {item, previous, expanded, panel};
+            showOptionDiffPreview(item);
+            if (optionField) {
+                const rect = optionField.getBoundingClientRect();
+                const middle = (Math.max(60, top) + Math.min(window.innerHeight, top + stage.clientHeight)) / 2;
+                stage.scrollTop += (rect.top + rect.bottom) / 2 - middle;
+                renderTooltipForField(optionField, false);
             }
         }
 
-        // Clickable subspec object (expand formula + copy all), prefix pill, Symbolic RIB row, or entire option block (except checkbox)
+        function releaseOptionPanel() {
+            const {panel} = hoverPreview;
+            panel.classList.remove('previewing-option');
+            panel.style.removeProperty('--preview-height');
+            panel.style.removeProperty('height');
+            hoverPreview = null;
+        }
+
+        function endOptionHover() {
+            clearTimeout(optionTimer);
+            if (!hoverPreview) return;
+            const {item, previous, expanded} = hoverPreview;
+            releaseOptionPanel();
+            if (!item.isConnected) return;
+            const layout = item.closest('.question-layout');
+            optionField = null;
+            if (previous) {
+                showOptionDiffPreview(previous);
+            } else {
+                clearOptionDiffPreview(layout);
+                hideTooltip(true);
+            }
+            layout.querySelectorAll('.config-content').forEach(el => setRouterBlockExpanded(el.id, expanded.includes(el.id)));
+            if (pinnedSubspecField && layout.dataset.pinnedObjId) {
+                const oid = CSS.escape(layout.dataset.pinnedObjId);
+                pinnedSubspecField = pinnedSubspecField.isConnected ? pinnedSubspecField
+                    : layout.querySelector(`.panel-config .config-field[data-obj-id="${oid}"]`);
+                if (pinnedSubspecField) {
+                    pinnedSubspecField.classList.add('config-field-pinned');
+                    renderTooltipForField(pinnedSubspecField, false);
+                }
+            }
+            requestAnimationFrame(() => drawJointConnectors(layout));
+        }
+
+        function toggleOptionDiffPreview(item) {
+            clearTimeout(optionTimer);
+            const layout = item.closest('.question-layout');
+            const unpin = item.classList.contains('option-preview-active') && !hoverPreview;
+            if (hoverPreview) releaseOptionPanel();
+            optionField = null;
+            clearPinnedSubspecInLayout(layout);
+            if (unpin) {
+                clearOptionDiffPreview(layout);
+                requestAnimationFrame(() => drawJointConnectors(layout));
+            } else {
+                showOptionDiffPreview(item, true);
+            }
+        }
+
+        document.addEventListener('mouseover', e => {
+            const item = e.target.closest('.option-item');
+            if (item) {
+                if (!item.dataset.previewObject || item.contains(e.relatedTarget)) return;
+                clearTimeout(optionTimer);
+                optionTimer = setTimeout(() => {
+                    if (item.isConnected) startOptionHover(item);
+                }, 170);
+                return;
+            }
+            const field = e.target.closest('.config-field');
+            if (field && field !== currentHoveredField) renderTooltipForField(field, false);
+        });
+
+        document.addEventListener('mouseout', e => {
+            const item = e.target.closest('.option-item');
+            if (item) {
+                if (!item.contains(e.relatedTarget)) endOptionHover();
+                return;
+            }
+            const field = e.target.closest('.config-field');
+            if (field && !field.contains(e.relatedTarget)) hideTooltip();
+        });
+
+        // Clicking an option pins the preview. Only its checkbox changes the answer.
         document.addEventListener('click', (e) => {
             if (e.target.closest('input[type="checkbox"]')) {
                 return;
@@ -3034,11 +3743,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             if (subspecField) {
                 e.preventDefault();
                 e.stopPropagation();
-                const payload = resolveTooltipPayloadForField(subspecField);
-                if (payload) {
-                    renderTooltipForField(subspecField, true);
-                    copyToClipboard(buildClipboardTextFromPayload(payload));
+                const layoutEl = subspecField.closest('.question-layout');
+                if (!layoutEl) return;
+                const oid = subspecField.getAttribute('data-obj-id') || '';
+                const curPinnedOid = layoutEl.getAttribute('data-pinned-obj-id') || '';
+                const wasSamePinned = (pinnedSubspecField === subspecField)
+                    || (curPinnedOid === oid && (!pinnedSubspecField || pinnedSubspecField.getAttribute('data-scope') === subspecField.getAttribute('data-scope')));
+                if (wasSamePinned) {
+                    clearPinnedSubspecInLayout(layoutEl);
+                    return;
                 }
+                // Clear any active PEC row highlight so the object's Symbolic RIB diff displays cleanly
+                if (layoutEl.getAttribute('data-active-island')) {
+                    applyIslandSelection(layoutEl, '');
+                } else {
+                    clearPinnedSubspecInLayout(layoutEl);
+                }
+                pinnedSubspecField = subspecField;
+                subspecField.classList.add('config-field-pinned');
+                applyObjectSymbolicRibToLayout(layoutEl, oid);
+                renderTooltipForField(subspecField, false);
                 return;
             }
 
@@ -3060,8 +3784,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
                 const task = TASKS[taskIdx];
                 const rowPfx = svgRow.getAttribute('data-prefix') || '';
-                const pEntry = (task && task.prefixes || []).find(p => p.prefix === rowPfx);
-                const clickedIsland = pEntry ? (pEntry.islandId || '') : '';
+                const hasPecSwatches = Boolean(layoutEl.querySelector('.island-color-swatch'));
+                let clickedIsland = '';
+                if (!hasPecSwatches) {
+                    clickedIsland = rowPfx ? `pfx:${rowPfx}` : '';
+                } else {
+                    const pEntry = (task && task.prefixes || []).find(p => p.prefix === rowPfx);
+                    clickedIsland = pEntry ? (pEntry.islandId || '') : '';
+                }
                 if (!clickedIsland) return;
                 const current = layoutEl.getAttribute('data-active-island') || '';
                 applyIslandSelection(layoutEl, clickedIsland === current ? '' : clickedIsland);
@@ -3072,7 +3802,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             if (optItem) {
                 e.preventDefault();
                 e.stopPropagation();
+                hideTooltip(true);
                 toggleOptionDiffPreview(optItem);
+                return;
+            }
+
+            // Clicking blank background outside interactive controls restores Original Concrete RIB
+            if (!e.target.closest('button, input, textarea, a, .rib-active-obj-badge')) {
+                const layoutEl = e.target.closest('.question-layout');
+                if (layoutEl && layoutEl.getAttribute('data-pinned-obj-id')) {
+                    clearPinnedSubspecInLayout(layoutEl);
+                }
             }
         });
 
@@ -3089,7 +3829,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         function clearRefHoverArtifacts() {
             document.querySelectorAll('.config-field-def-target').forEach(el => el.classList.remove('config-field-def-target'));
             document.querySelectorAll('.config-field-ref-peer').forEach(el => el.classList.remove('config-field-ref-peer'));
-            document.querySelectorAll('.config-line-obj-hover').forEach(el => el.classList.remove('config-line-obj-hover', 'island-purple-hover'));
+            document.querySelectorAll('.config-line-obj-hover').forEach(el => el.classList.remove('config-line-obj-hover', 'island-purple-hover', 'island-brown-hover', 'island-gray-hover'));
             document.querySelectorAll('.ref-connector-svg').forEach(svg => { svg.innerHTML = ''; });
         }
 
@@ -3360,24 +4100,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                         lineRects.push(measureTightLineRect(lineEl));
                     }
                 }
-            } else if (scope === 'diff') {
-                const diffBox = field.closest('.option-diff-content');
-                const hostLine = field.closest('.diff-line');
-                if (diffBox && hostLine) {
-                    const children = Array.from(diffBox.children);
-                    const idx = children.indexOf(hostLine);
-                    if (idx >= 0) {
-                        let lo = idx, hi = idx;
-                        const isHunkBodyLine = (el) => el && el.classList.contains('diff-line') && !el.classList.contains('diff-spacer') && !el.querySelector('.config-reference');
-                        while (lo > 0 && isHunkBodyLine(children[lo - 1])) lo--;
-                        while (hi + 1 < children.length && isHunkBodyLine(children[hi + 1])) hi++;
-                        for (let k = lo; k <= hi; k++) {
-                            if (isHunkBodyLine(children[k])) {
-                                lineRects.push(measureTightLineRect(children[k]));
-                            }
-                        }
-                    }
-                }
             }
 
             let top = fRect.top, bottom = fRect.bottom, left = fRect.left, right = fRect.right;
@@ -3472,7 +4194,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 const top = clampY(rawTop);
                 return {
                     dir: 'above',
-                    fits: rawTop >= MARGIN,
+                    fits: rawTop >= (scope === 'option' ? 60 : MARGIN),
                     left,
                     top,
                     applyArrow: () => {
@@ -3503,10 +4225,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             };
 
             const right = makeRight(), left = makeLeft(), above = makeAbove(), below = makeBelow();
-            // Pure configuration subspecs -> RIGHT; Option diff subspecs -> LEFT
-            const candidates = (scope === 'diff')
-                ? [left, above, below, right]
-                : [right, above, below, left];
+            // Keep the hovered patch readable on the right.
+            const candidates = scope === 'option' ? [above, below, left, right] : [right, above, below, left];
 
             let chosen = candidates.find(c => c.fits);
             if (!chosen) {
@@ -3532,8 +4252,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         let currentHoveredField = null;
 
-        function hideTooltip() {
+        function hideTooltip(forceClose = false) {
             currentHoveredField = null;
+            const restore = pinnedSubspecField || optionField;
+            if (!forceClose && restore && restore.isConnected && restore.offsetParent !== null) {
+                renderTooltipForField(restore, false);
+                return;
+            }
             if (globalTooltip) {
                 globalTooltip.classList.remove('show');
                 globalTooltip.style.visibility = 'hidden';
@@ -3571,10 +4296,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             if (scope === 'config' && routerSec && defId) {
                 const liveDefLines = collectLiveDefLineElements(routerSec, task, routerName, defId);
                 const isPurpleObj = field.classList.contains('island-purple');
+                const isBrownObj = field.classList.contains('island-brown');
+                const isGrayObj = field.classList.contains('island-gray');
                 if (liveDefLines.length > 1) {
                     for (const lineEl of liveDefLines) {
+                        if (lineEl.matches('.config-line-added-display, .config-line-highlighted-removed')) continue;
                         lineEl.classList.add('config-line-obj-hover');
                         if (isPurpleObj) lineEl.classList.add('island-purple-hover');
+                        else if (isBrownObj) lineEl.classList.add('island-brown-hover');
+                        else if (isGrayObj) lineEl.classList.add('island-gray-hover');
                     }
                 }
 
@@ -3607,32 +4337,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             }
 
             const tp = ensureTooltip();
+            tp.classList.toggle('option-tooltip', field === optionField);
             tp.innerHTML = subspecHtml;
             tp.style.display = 'block';
 
             requestAnimationFrame(() => {
+                if (currentHoveredField !== field || !field.isConnected) return;
                 const fieldRect = field.getBoundingClientRect();
                 const avoidCtx = collectTooltipAvoidContext(field, task, layoutEl, routerSec, routerName, scope, anchorRole, oid, defId, jointId);
-                positionTooltipAvoidingBlock(tp, fieldRect, avoidCtx, scope);
+                positionTooltipAvoidingBlock(tp, fieldRect, avoidCtx, field === optionField ? 'option' : scope);
                 tp.style.visibility = 'visible';
                 tp.style.opacity = '1';
                 tp.classList.add('show');
             });
         }
-
-        document.addEventListener('mouseover', (e) => {
-            const field = e.target.closest('.config-field');
-            if (!field) return;
-            if (field === currentHoveredField) return;
-            renderTooltipForField(field, false);
-        });
-
-        document.addEventListener('mouseout', (e) => {
-            const field = e.target.closest('.config-field');
-            if (!field) return;
-            if (field.contains(e.relatedTarget)) return;
-            hideTooltip();
-        });
 
         function toggleFixedBar() {
             fixedBarEnabled = !fixedBarEnabled;
@@ -3653,12 +4371,46 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 bar.classList.remove('visible');
                 return;
             }
-            bar.classList.toggle('visible', topo.getBoundingClientRect().bottom < 30);
+            bar.classList.toggle('visible', topo.getBoundingClientRect().bottom < 72);
         }
 
-        window.addEventListener('scroll', checkScrollStickyBar, { passive: true });
+        function refreshPinnedTooltipPosition() {
+            const field = hoverPreview ? optionField : pinnedSubspecField || optionField;
+            if (!field || !globalTooltip || !globalTooltip.classList.contains('show')) return;
+            if (!document.body.contains(field) || field.offsetParent === null) {
+                hideTooltip(true);
+                return;
+            }
+            if (currentHoveredField && currentHoveredField !== field) return;
+            const fieldRect = field.getBoundingClientRect();
+            if (fieldRect.bottom < 54 || fieldRect.top > window.innerHeight) {
+                globalTooltip.classList.remove('show');
+                globalTooltip.style.visibility = 'hidden';
+                globalTooltip.style.opacity = '0';
+                return;
+            }
+            const layoutEl = field.closest('.question-layout');
+            const taskIdx = layoutEl ? parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10) : 0;
+            const task = TASKS[taskIdx];
+            const routerSec = field.closest('.config-collapsible');
+            const routerName = routerSec ? routerSec.getAttribute('data-router') : '';
+            const scope = field.getAttribute('data-scope') || 'config';
+            const anchorRole = field.getAttribute('data-anchor-role') || 'def';
+            const jointId = field.getAttribute('data-joint-id');
+            const oid = field.getAttribute('data-obj-id');
+            const defId = field.getAttribute('data-def-id') || (oid && oid.includes('@') ? oid.split('@')[0] : oid);
+            const avoidCtx = collectTooltipAvoidContext(field, task, layoutEl, routerSec, routerName, scope, anchorRole, oid, defId, jointId);
+            positionTooltipAvoidingBlock(globalTooltip, fieldRect, avoidCtx, field === optionField ? 'option' : scope);
+        }
+
+        window.addEventListener('scroll', () => {
+            checkScrollStickyBar();
+            refreshPinnedTooltipPosition();
+        }, { passive: true });
         window.addEventListener('resize', () => {
             checkScrollStickyBar();
+            refreshPinnedTooltipPosition();
+            syncConfigLegends();
             document.querySelectorAll('.question-layout').forEach(el => drawJointConnectors(el));
         }, { passive: true });
 
@@ -3688,7 +4440,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         function showCompletionScreen() {
             currentQuestionIndex = TASKS.length;
             stopTimer();
-            hideTooltip();
+            clearPinnedSubspecInLayout(null);
             document.getElementById('fixedTopBar').classList.remove('visible');
             document.getElementById('fixedBarToggleBtn').style.display = 'none';
             document.getElementById('progressBarContainer').style.display = 'none';
@@ -3753,7 +4505,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                                 <button class="btn btn-primary" id="prevAnsBtn" onclick="stepAnswerReview(-1)">${texts.previousAnswer}</button>
                                 <button class="btn btn-primary" id="nextAnsBtn" onclick="stepAnswerReview(1)">${texts.nextAnswer}</button>
                             </div>
-                            <div style="font-weight:bold;color:#667eea;font-size:1.1em;">
+                            <div style="font-family:var(--ui-font);font-weight:650;color:#182942;font-size:14.5px;">
                                 ${texts.answerCounter} <span id="ansIdxLabel">1</span> ${texts.of} ${TASKS.length}
                             </div>
                         </div>
@@ -3765,14 +4517,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function openAnswerReview() {
-            hideTooltip();
+            clearPinnedSubspecInLayout(null);
             document.getElementById('completionMainView').style.display = 'none';
             document.getElementById('answerPagesContainer').style.display = 'block';
             showAnswerReviewPage(0);
         }
 
         function closeAnswerReview() {
-            hideTooltip();
+            clearPinnedSubspecInLayout(null);
             document.getElementById('answerPagesContainer').style.display = 'none';
             document.getElementById('completionMainView').style.display = 'block';
             window.scrollTo(0, 0);
@@ -3784,7 +4536,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function showAnswerReviewPage(idx) {
-            hideTooltip();
+            endOptionHover();
+            optionField = null;
+            clearPinnedSubspecInLayout(null);
             currentAnswerReviewIdx = idx;
             TASKS.forEach((t, i) => {
                 const el = document.getElementById(`answerPage${i}`);
@@ -3793,6 +4547,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     if (i === idx) {
                         const layoutEl = el.querySelector('.question-layout');
                         applyIslandSelection(layoutEl, '');
+                        observeConfigLegends(layoutEl || el);
+                        requestAnimationFrame(() => {
+                            syncPrefixPillWidths(layoutEl || el);
+                            syncConfigLegends(layoutEl || el);
+                        });
                     }
                 }
             });

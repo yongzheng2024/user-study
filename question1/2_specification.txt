@@ -4,10 +4,6 @@
     <td class="spec-prop-desc">Reachable from R1–R3 and C1–C2, with R3 forwarding via {R1, R2} ECMP.</td>
   </tr>
   <tr>
-    <td class="spec-prop-pfxs">192.168.128.0/24<br>192.168.129.0/24</td>
-    <td class="spec-prop-desc">Filtered at R3; must <span class="spec-neg">not</span> be accepted by R3 or propagated to other devices.</td>
-  </tr>
-  <tr>
     <td class="spec-prop-pfxs">203.0.113.0/24</td>
     <td class="spec-prop-desc">Must <span class="spec-neg">not</span> be propagated to ISP1.</td>
   </tr>

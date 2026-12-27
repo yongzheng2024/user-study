@@ -1,43 +1,18 @@
  1 !!! Summary of BGP policies on R1 !!!
- 2 ! Import policies: R1_IN_FROM_ISP1
- 3 ! Export policies: R1_OUT_TO_ISP1    R1_OUT_TO_R3
+ 2 ! Import policies: R1_IN_FROM_ISP1 (from ISP1)
+ 3 ! Export policies: R1_OUT_TO_ISP1  (to ISP1)
  4 !
- 5 !!! Prefix-list definitions on R1 !!!
- 6 ip prefix-list default_ips seq 5 permit 0.0.0.0/0 le 32
+ 5 !!! Community-list definitions on R1 !!!
+ 6 ip community-list expanded [isp1_comm](def:r1:community_list:isp1_comm) permit 400:100
  7 !
- 8 ip prefix-list isp1_network seq  5 permit 198.51.110.0/20 ge 20
- 9 ip prefix-list isp1_network seq 10 permit 192.0.2.0/24    ge 24
-10 ip prefix-list isp1_network seq 15 permit 198.51.100.0/24 ge 24
-11 !
-12 !!! Community-list definitions on R1 !!!
-13 ip community-list [400100](def:r1:community_list:400100) permit 400:100
-14 !
-15 ip community-list 500200 permit 500:200
-16 !
-17 ip community-list [200100](def:r1:community_list:200100) permit 200:100
-18 !
-19 !!! BGP import policy on R1 from ISP1 (R1 <- ISP1) !!!
-20 route-map R1_IN_FROM_ISP1 permit 10
-21   match ip address prefix-list isp1_network
-22   set community 400:100 additive
-23 !
-24 route-map R1_IN_FROM_ISP1 deny 100
-25 !
-26 !!! BGP export policy on R1 to ISP1 (R1 -> ISP1) !!!
-27 route-map R1_OUT_TO_ISP1 deny 10
-28   match community 200100
-29 !
-30 route-map R1_OUT_TO_ISP1 deny 20
-31   match community 500200
-32 !
-33 route-map R1_OUT_TO_ISP1 permit 100
-34   match ip address prefix-list default_ips
-35 !
-36 !!! BGP export policy on R1 to R3 (R1 -> R3) !!!
-37 route-map [R1_OUT_TO_R3](def:r1:route_map:R1_OUT_TO_R3) deny 10
-38   match community [400100](ref:r1:community_list:400100)
-39 !
-40 route-map [R1_OUT_TO_R3](def:r1:route_map:R1_OUT_TO_R3) permit 20
-41   match community [200100](ref:r1:community_list:200100)
-42 !
-43 route-map [R1_OUT_TO_R3](def:r1:route_map:R1_OUT_TO_R3) deny 100
+ 8 ip community-list expanded [isp2_comm](def:r1:community_list:isp2_comm) permit 500:200
+ 9 !
+10 !!! BGP import policy on R1 from ISP1 (R1 <- ISP1) !!!
+11 route-map [R1_IN_FROM_ISP1](def:r1:route_map:R1_IN_FROM_ISP1) permit 10
+12   set community 400:100 additive
+13 !
+14 !!! BGP export policy on R1 to ISP1 (R1 -> ISP1) !!!
+15 route-map [R1_OUT_TO_ISP1](def:r1:route_map:R1_OUT_TO_ISP1) deny 10
+16   match community [isp2_comm](ref:r1:community_list:isp2_comm)
+17 !
+18 route-map [R1_OUT_TO_ISP1](def:r1:route_map:R1_OUT_TO_ISP1) permit 100

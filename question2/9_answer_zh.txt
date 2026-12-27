@@ -1,8 +1,12 @@
-<b>选项 1（正确 &mdash; 标准修复方案）：</b>
-将 <code>private_ips</code> 扩展为 <code>192.168.0.0/16 ge 24 le 32</code> 同时匹配并过滤了两个私网前缀。与第 1 题不同，本题中 <code>192.0.2.0/24</code> 与 <code>198.51.100.0/24</code> 仅由 <b>ISP1</b> 单归属宣告并携带 <code>400:100</code>（命中 <code>permit 10</code>，且仅需满足 <code>Accept</code>），只有 <code>203.0.113.0/24</code> 携带 <code>500:200</code> 命中 <code>permit 20</code>；因此直接在 <code>permit 20</code> 中添加 <code>set as-path prepend 200</code> 即可恢复双路 ECMP 且无任何副作用。
+<b>只勾选选项 1。</b> R3 必须在导入时拒绝两个私网前缀。C1 通告 <code>192.168.128.0/24</code>，C2 同时通告两个前缀。
 
-<b>选项 2（正确 &mdash; 通过 <code>default_ips</code> 触发隐式拒绝的非直觉修复）：</b>
-如 <code>r3:prefix_list:default_ips</code> 的函数子规约所示（要求 <code>Not(default_ips(192.168.129.0, 24))</code>，且对全部完好前缀均为 <code>FREE</code>），<code>default_ips</code> 在 <b>R3</b> 上仅被 <code>R3_IN_FROM_Customer permit 100</code> 引用。将其从 <code>le 32</code> 收紧为 <code>le 23</code> 后，<code>/24</code> 的 <code>192.168.129.0/24</code> 不再命中 <code>permit 100</code>，直接落入 route-map 末尾隐式 <code>deny</code> 而被隔离，其余所有完好前缀不受任何影响。
+<b>选项 1（正确）共享列表匹配两个前缀</b>
+原有的 <code>seq 5</code> 继续匹配 <code>192.168.128.0/24</code>，新增的 <code>seq 10</code> 匹配 <code>192.168.129.0/24</code>。前缀列表中的 <code>permit</code> 使匹配结果为 <code>true</code>，从而触发引用它的 <code>deny 10</code> 子句。R3 能拒绝来自 C1 和 C2 的所有目标路由。
 
-<b>选项 3（错误 &mdash; 在修复空间为 <code>EMPTY</code> 的跨设备对象上修改）：</b>
-<code>r1:route_map:R1_OUT_TO_R3</code> 的修复子规约为 <code>EMPTY</code>（无解）。事实上 <code>R2_OUT_TO_R1</code> 已将 <code>203.0.113.0/24</code> 的 community 覆写为 <code>200:100</code>，<b>R1</b> 原本就已通过 <code>permit 20</code> 向 <b>R3</b> 正常通告该路由；未形成 ECMP 的根因是 <b>R2 &rarr; R3</b> 比 <b>R1 &rarr; R3</b> 短 1 跳，在 <b>R1</b> 出向放行 <code>500200</code> 无法缩短 <b>R1</b> 路径或延长 <b>R2</b> 路径。
+<b>选项 2（错误）新列表漏掉了 C2 的一条路由</b>
+在 <code>R3_IN_FROM_C2</code> 的引用点，前缀列表必须同时匹配两个前缀。新列表 <code>private_ips_c2</code> 只匹配 <code>192.168.129.0/24</code>。C2 通告的 <code>192.168.128.0/24</code> 会跳过 <code>deny 10</code>，被 <code>permit 100</code> 放行。即使 R3 仍拒绝来自 C1 的同一前缀，也会接收来自 C2 的这条路由。
+
+<b>选项 3（错误）R3 拦住了 C2 的两条路由，却放行了 C1 的路由</b>
+在 <code>R3_IN_FROM_C2</code> 中，<code>deny 10</code> 通过修改后的 <code>private_ips</code> 拒绝 <code>192.168.129.0/24</code>，新增的 <code>deny 20</code> 通过 <code>shared_private</code> 拒绝 <code>192.168.128.0/24</code>。
+
+<code>R3_IN_FROM_C1</code> 仍然引用 <code>private_ips</code>。修改后的列表不再匹配 <code>192.168.128.0/24</code>，因此 C1 通告的这条路由会跳过 <code>deny 10</code>，被 <code>permit 100</code> 放行。R3 由此接收了原本会拒绝的路由。
