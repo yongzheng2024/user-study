@@ -345,31 +345,38 @@
 
         /* Inline Topology + Concrete/Symbolic RIB SVG & interactive prefix highlight */
         .panel-topology h2.topology-heading {
-            flex-wrap: wrap;
-            justify-content: flex-start;
+            display: grid;
+            grid-template-columns: minmax(max-content, 1fr) max-content 1fr;
             gap: 4px 16px;
             padding-block: 5px;
+            container-type: inline-size;
         }
 
         .rib-active-obj-badge {
             display: none;
-            margin-left: auto;
+            grid-column: 3;
+            justify-self: end;
             align-items: center;
-            gap: 6px;
-            height: 28px;
+            min-height: 28px;
             box-sizing: border-box;
             font-family: var(--ui-font);
             font-size: 12px;
             font-weight: 600;
-            padding: 0 11px;
+            padding: 2px 11px;
             border-radius: 7px;
             border: 1px solid #cbd3fb;
             background: var(--bluebg);
             color: #4552c2;
             cursor: pointer;
             transition: all 0.16s ease;
-            white-space: nowrap;
-            line-height: 1;
+            line-height: 1.15;
+        }
+
+        @container (max-width: 575px) {
+            .topology-heading .rib-active-obj-badge { grid-column: 1 / -1; }
+        }
+        @container (max-width: 400px) {
+            .topology-heading .route-legend { grid-column: 1 / -1; justify-self: center; }
         }
 
         .rib-active-obj-badge.visible {
