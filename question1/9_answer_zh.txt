@@ -4,7 +4,7 @@
 R2 在向 R1 和 R3 通告 <code>203.0.113.0/24</code> 之前，已在 AS-Path 前添加了 <code>500</code>。R3 经 R2 的路径变为 <code>200 500 500</code>，经 R1 的路径变为 <code>100 200 500 500</code>。经 R2 的路径仍短一跳，R3 仍只选择 R2，未恢复 ECMP。
 
 <b>选项 2 — 共享规则延长了来自 R2 的全部三条路径</b>
-来自 R2 的三条路由都携带 <code>500:200</code>，都会命中 <code>permit 20</code>。前置 <code>200</code> 后，<code>203.0.113.0/24</code> 恢复了 ECMP。但对 <code>192.0.2.0/24</code> 和 <code>198.51.100.0/24</code>，经 R2 的路径从两跳增加到三跳，经 R1 的路径仍为两跳。R3 对这两个前缀都只选择 R1。
+来自 R2 的三条路由都携带 <code>500:200</code>，都会命中 <code>permit 20</code>。前置 <code>200</code> 后，<code>203.0.113.0/24</code> 恢复了 ECMP。但对 <code>192.0.2.0/24</code> 和 <code>198.51.100.0/24</code>，经 R2 的路径从两跳增加到三跳，经 R1 的路径仍为两跳。R3 对这两个 Prefix 都只选择 R1。
 
 <b>选项 3 — 收紧匹配条件后，另外两条路由被拒绝</b>
-前缀和 Community 两个条件必须同时满足。只有 <code>203.0.113.0/24</code> 同时满足两个条件，前置 <code>200</code> 后恢复了 ECMP。来自 R2 的 <code>192.0.2.0/24</code> 和 <code>198.51.100.0/24</code> 不满足新增的前缀条件，跳过 <code>permit 20</code>，随后命中 <code>deny 100</code>。R3 拒绝这两条路由，两个前缀都失去了 ECMP。
+Prefix 和 Community 两个条件必须同时满足。只有 <code>203.0.113.0/24</code> 同时满足两个条件，前置 <code>200</code> 后恢复了 ECMP。来自 R2 的 <code>192.0.2.0/24</code> 和 <code>198.51.100.0/24</code> 不满足新增的 Prefix 条件，跳过 <code>permit 20</code>，随后命中 <code>deny 100</code>。R3 拒绝这两条路由，两个 Prefix 都失去了 ECMP。

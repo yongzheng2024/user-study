@@ -1,10 +1,10 @@
-<b>只勾选选项 1。</b> R3 必须在导入时拒绝两个私网前缀。C1 通告 <code>192.168.128.0/24</code>，C2 同时通告两个前缀。
+<b>只勾选选项 1。</b> R3 必须在导入时拒绝两个私网 Prefix。C1 通告 <code>192.168.128.0/24</code>，C2 同时通告两个 Prefix。
 
-<b>选项 1（正确）共享列表匹配两个前缀</b>
-原有的 <code>seq 5</code> 继续匹配 <code>192.168.128.0/24</code>，新增的 <code>seq 10</code> 匹配 <code>192.168.129.0/24</code>。前缀列表中的 <code>permit</code> 使匹配结果为 <code>true</code>，从而触发引用它的 <code>deny 10</code> 子句。R3 能拒绝来自 C1 和 C2 的所有目标路由。
+<b>选项 1（正确）共享列表匹配两个 Prefix</b>
+原有的 <code>seq 5</code> 继续匹配 <code>192.168.128.0/24</code>，新增的 <code>seq 10</code> 匹配 <code>192.168.129.0/24</code>。prefix-list 中的 <code>permit</code> 使 Match Result 为 <code>true</code>，从而触发引用它的 <code>deny 10</code> 子句。R3 能拒绝来自 C1 和 C2 的所有目标路由。
 
 <b>选项 2（错误）新列表漏掉了 C2 的一条路由</b>
-在 <code>R3_IN_FROM_C2</code> 的引用点，前缀列表必须同时匹配两个前缀。新列表 <code>private_ips_c2</code> 只匹配 <code>192.168.129.0/24</code>。C2 通告的 <code>192.168.128.0/24</code> 会跳过 <code>deny 10</code>，被 <code>permit 100</code> 放行。即使 R3 仍拒绝来自 C1 的同一前缀，也会接收来自 C2 的这条路由。
+在 <code>R3_IN_FROM_C2</code> 的引用点，prefix-list 必须同时匹配两个 Prefix。新列表 <code>private_ips_c2</code> 只匹配 <code>192.168.129.0/24</code>。C2 通告的 <code>192.168.128.0/24</code> 会跳过 <code>deny 10</code>，被 <code>permit 100</code> 放行。即使 R3 仍拒绝来自 C1 的同一 Prefix，也会接收来自 C2 的这条路由。
 
 <b>选项 3（错误）R3 拦住了 C2 的两条路由，却放行了 C1 的路由</b>
 在 <code>R3_IN_FROM_C2</code> 中，<code>deny 10</code> 通过修改后的 <code>private_ips</code> 拒绝 <code>192.168.129.0/24</code>，新增的 <code>deny 20</code> 通过 <code>shared_private</code> 拒绝 <code>192.168.128.0/24</code>。

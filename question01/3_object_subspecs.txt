@@ -1,0 +1,29 @@
+Sample Question 1 · Individual Repair
+Open one object at a time. All other object definitions remain native.
+
+[r1:prefix_list:isp1_networks]
+Required Changes
+Prefix          Match Result
+10.1.1.0/24     false -> true
+Preserved Constraints
+Prefix          Match Result
+10.1.0.0/24     true
+
+[r1:route_map:R1_IN_FROM_ISP1]
+Required Changes
+Prefix          Input Route     Output Route
+10.1.1.0/24     Comm = ∅        Permit, Comm = ∅ -> contains 100:200
+Preserved Constraints
+Prefix          Input Route     Output Route
+10.1.0.0/24     Comm = ∅        Permit, Comm contains 100:200
+
+[r1:route_map:R1_OUT_TO_C1]
+Required Changes
+Prefix          Input Route       Output Route
+10.1.1.0/24     Comm = ∅          Deny -> Permit
+Preserved Constraints
+Prefix          Input Route       Output Route
+10.1.0.0/24     Comm = 100:200    Permit
+10.2.0.0/24     Comm = 100:300    Deny
+
+The 10.2.0.0/24 route is learned from ISP2 and never calls R1_IN_FROM_ISP1.

@@ -1,0 +1,7 @@
+<b>Select only Option 2.</b> Evaluate each patch independently. Both C1 and C2 must reach <code>10.1.2.0/24</code>.
+
+<b>Option 1 (incorrect)</b> The new prefix-list entry causes R1 to add <code>100:200</code>. C1 receives the route, but deny 10 blocks export to C2.
+
+<b>Option 2 (correct)</b> The prefix-list edit changes the input to <code>R1_OUT_TO_C2</code> from an empty community set to <code>100:200</code>. Changing deny 10 to permit 10 lets both customers receive the route. Only C2 still receives <code>10.2.1.0/24</code> via permit 20.
+
+<b>Option 3 (incorrect)</b> The new <code>isp2_comm</code> entry cannot help. The tag <code>100:200</code> matches <code>isp1_comm</code> at deny 10, so the policy stops before permit 20.

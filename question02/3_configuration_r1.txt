@@ -1,0 +1,36 @@
+ 1 !!! Summary of BGP policies on R1 !!!
+ 2 ! Import policies: R1_IN_FROM_ISP1, R1_IN_FROM_ISP2
+ 3 ! Export policies: R1_OUT_TO_C1, R1_OUT_TO_C2
+ 4 !
+ 5 !!! Prefix-list definitions on R1 !!!
+ 6 ip prefix-list [isp1_networks](def:r1:prefix_list:isp1_networks) seq  5 permit 10.1.0.0/24
+ 7 !
+ 8 !!! Community-list definitions on R1 !!!
+ 9 ip community-list standard [isp1_comm](def:r1:community_list:isp1_comm) permit 100:200
+10 ip community-list standard [isp2_comm](def:r1:community_list:isp2_comm) permit 100:300
+11 !
+12 !!! BGP import policy on R1 from ISP1 !!!
+13 route-map [R1_IN_FROM_ISP1](def:r1:route_map:R1_IN_FROM_ISP1) permit 10
+14   match ip address prefix-list [isp1_networks](ref:r1:prefix_list:isp1_networks)
+15   set community 100:200 additive
+16 !
+17 route-map [R1_IN_FROM_ISP1](def:r1:route_map:R1_IN_FROM_ISP1) permit 20
+18 !
+19 !!! BGP import policy on R1 from ISP2 !!!
+20 route-map [R1_IN_FROM_ISP2](def:r1:route_map:R1_IN_FROM_ISP2) permit 10
+21   set community 100:300 additive
+22 !
+23 !!! BGP export policy on R1 to C1 !!!
+24 route-map [R1_OUT_TO_C1](def:r1:route_map:R1_OUT_TO_C1) permit 10
+25   match community [isp1_comm](ref:r1:community_list:isp1_comm@R1_OUT_TO_C1)
+26 !
+27 route-map [R1_OUT_TO_C1](def:r1:route_map:R1_OUT_TO_C1) deny 100
+28 !
+29 !!! BGP export policy on R1 to C2 !!!
+30 route-map [R1_OUT_TO_C2](def:r1:route_map:R1_OUT_TO_C2) deny 10
+31   match community [isp1_comm](ref:r1:community_list:isp1_comm@R1_OUT_TO_C2)
+32 !
+33 route-map [R1_OUT_TO_C2](def:r1:route_map:R1_OUT_TO_C2) permit 20
+34   match community [isp2_comm](ref:r1:community_list:isp2_comm)
+35 !
+36 route-map [R1_OUT_TO_C2](def:r1:route_map:R1_OUT_TO_C2) deny 100

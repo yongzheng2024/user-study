@@ -1,0 +1,23 @@
+Sample Question 2 · Joint Repair
+Teaching pair: r1:prefix_list:isp1_networks AND r1:route_map:R1_OUT_TO_C2.
+Both functions are open together. The remaining definitions are native.
+
+[r1:prefix_list:isp1_networks]
+Required Changes
+Prefix          Match Result
+10.1.2.0/24     false -> true
+
+[r1:route_map:R1_OUT_TO_C2]
+Required Changes
+Prefix          Original Input    Symbolic Input    Output Route
+10.1.2.0/24     Comm = ∅          Comm = 100:200    Deny -> Permit
+Preserved Constraints
+Prefix          Original Input    Symbolic Input    Output Route
+10.2.1.0/24     Comm = 100:300    Comm = 100:300    Permit
+
+Coupling
+For 10.1.2.0/24, the new prefix match selects permit 10 on ISP1 import.
+It adds 100:200. The export function must permit that new input, even though
+its original input was untagged. Its behavior on the old empty input for
+10.1.2.0/24 is not constrained by this pair's post-repair obligations.
+10.1.0.0/24 is not advertised in Sample Question 2. Retaining seq 5 is not required by Sample Question 2.

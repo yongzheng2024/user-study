@@ -270,7 +270,7 @@ def _draw_rib_table_dual(parts, router_name, x, y, col_widths, headers, concrete
     def _emit_grouped(rows, mode_cls, obj_id="", only_prefixes=None):
         by_pfx = OrderedDict()
         for r_idx, row in enumerate(rows):
-            pfx = _raw_row_prefix(row)
+            pfx = row.get("prefix") or _raw_row_prefix(row)
             by_pfx.setdefault(pfx, []).append((r_idx, row))
         for pfx, indexed_rows in by_pfx.items():
             if only_prefixes is not None and pfx not in only_prefixes:
@@ -361,6 +361,36 @@ def _layout_metrics(task_num: int):
     }
 
 
+def _draw_links(parts, edges):
+    # Links layer (drawn behind router nodes; 'X' diagonals meet cleanly behind R3's center)
+    parts.append('<g class="topo-links-layer">')
+    for a, b, (lx1, ly1, lx2, ly2), _, _ in edges:
+        edge_key = f"{a}:{b}"
+        parts.append(_line(lx1, ly1, lx2, ly2, stroke="#b8c4d3", sw=2.2, cls="topo-link-base", attrs=f'data-edge="{edge_key}"'))
+
+    for a, b, (lx1, ly1, lx2, ly2), (vx1, vy1, vx2, vy2), compact in edges:
+        edge_key = f"{a}:{b}"
+        midx = round((vx1 + vx2) / 2.0, 2)
+        midy = round((vy1 + vy2) / 2.0, 2)
+        arrow_d = "M-4.2 -4.9 4.2 0 -4.2 4.9" if compact else "M-4.6 -5.3 4.6 0 -4.6 5.3"
+        arrow_sw = "2.65" if compact else "2.75"
+        for u, v, dx, dy in (
+            (a, b, vx2 - vx1, vy2 - vy1),
+            (b, a, vx1 - vx2, vy1 - vy2),
+        ):
+            ang = round(math.degrees(math.atan2(dy, dx)), 2)
+            parts.append(
+                f'<g class="topo-link-dir" data-dir="{u}:{v}" data-edge="{edge_key}">'
+                f'<line class="topo-link-active" x1="{lx1}" y1="{ly1}" x2="{lx2}" y2="{ly2}" '
+                f'stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/>'
+                f'<path class="topo-link-arrow" d="{arrow_d}" fill="none" stroke="#2763ca" '
+                f'stroke-width="{arrow_sw}" stroke-linejoin="round" stroke-linecap="round" '
+                f'transform="translate({midx},{midy}) rotate({ang})"/>'
+                f"</g>"
+            )
+    parts.append("</g>")
+
+
 def _draw_core(parts, task_num, top_y, mid_y, bot_y, h=38):
     isp_x, isp_w = ISP_X, ISP_W
     r12_x, r12_w = R12_X, R12_W
@@ -396,33 +426,7 @@ def _draw_core(parts, task_num, top_y, mid_y, bot_y, h=38):
         ("R3", "C2", (r3_cx, cy_mid, c_x, cy_bot), (r3_right, r3_c2_vy, c_x, cy_bot), False),
     ]
 
-    # Links layer (drawn behind router nodes; 'X' diagonals meet cleanly behind R3's center)
-    parts.append('<g class="topo-links-layer">')
-    for a, b, (lx1, ly1, lx2, ly2), _, _ in edges:
-        edge_key = f"{a}:{b}"
-        parts.append(_line(lx1, ly1, lx2, ly2, stroke="#b8c4d3", sw=2.2, cls="topo-link-base", attrs=f'data-edge="{edge_key}"'))
-
-    for a, b, (lx1, ly1, lx2, ly2), (vx1, vy1, vx2, vy2), compact in edges:
-        edge_key = f"{a}:{b}"
-        midx = round((vx1 + vx2) / 2.0, 2)
-        midy = round((vy1 + vy2) / 2.0, 2)
-        arrow_d = "M-4.2 -4.9 4.2 0 -4.2 4.9" if compact else "M-4.6 -5.3 4.6 0 -4.6 5.3"
-        arrow_sw = "2.65" if compact else "2.75"
-        for u, v, dx, dy in (
-            (a, b, vx2 - vx1, vy2 - vy1),
-            (b, a, vx1 - vx2, vy1 - vy2),
-        ):
-            ang = round(math.degrees(math.atan2(dy, dx)), 2)
-            parts.append(
-                f'<g class="topo-link-dir" data-dir="{u}:{v}" data-edge="{edge_key}">'
-                f'<line class="topo-link-active" x1="{lx1}" y1="{ly1}" x2="{lx2}" y2="{ly2}" '
-                f'stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/>'
-                f'<path class="topo-link-arrow" d="{arrow_d}" fill="none" stroke="#2763ca" '
-                f'stroke-width="{arrow_sw}" stroke-linejoin="round" stroke-linecap="round" '
-                f'transform="translate({midx},{midy}) rotate({ang})"/>'
-                f"</g>"
-            )
-    parts.append("</g>")
+    _draw_links(parts, edges)
 
     # Routers layer (SpecLoom-Task-Layout palette: ISP mint, Core R ivory pill, Customer warm peach)
     parts.append('<g class="topo-nodes-layer">')

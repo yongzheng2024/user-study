@@ -57,14 +57,12 @@ FREE_ICON_HTML = (
 
 def format_unconstrained(lang):
     if lang == "zh":
-        title = "无约束"
         description = "该对象的行为不影响网络是否满足规约。"
     else:
-        title = "Unconstrained"
         description = "This object's behavior does not affect<br>the satisfaction of the network specification."
     return (
         '<div class="subspec-free">'
-        f'<div class="diff-heading">{FREE_ICON_HTML}{title}</div>'
+        f'<div class="diff-heading">{FREE_ICON_HTML}Unconstrained</div>'
         f'<p>{description}</p></div>'
     )
 
@@ -84,6 +82,8 @@ def constraint_change(old, new):
 
 def format_constraint(field, old, new, change):
     label = "" if field == "Match" else FIELD_LABELS.get(field, field) + " = "
+    if field == "Comm" and str(new).startswith("contains ") and change == "unchanged":
+        label = "Comm "
     if change == "unchanged":
         return label + html_escape(str(new))
     return (
@@ -96,14 +96,16 @@ def route_inputs(values, fields):
     return "<br>".join(f"{FIELD_LABELS.get(k, k)} = {html_escape(str(values[k]))}" for k in fields)
 
 
-def format_object_table(kind, rules, lang):
+def format_object_table(kind, rules):
     """Split each rule by output constraint. A prefix may appear in both sections."""
-    zh = lang == "zh"
     headers = {
-        "route_map": ("前缀", "输入路由", "输出路由") if zh else ("Prefix", "Input Route", "Output Route"),
-        "prefix_list": ("前缀", "匹配结果") if zh else ("Prefix", "Match Result"),
-        "community_list": ("前缀", "输入 Community", "匹配结果") if zh else ("Prefix", "Input Community", "Match Result"),
+        "route_map": ("Prefix", "Input Route", "Output Route"),
+        "prefix_list": ("Prefix", "Match Result"),
+        "community_list": ("Prefix", "Input Community", "Match Result"),
     }[kind]
+    compares_input = any("originalInput" in rule for rule in rules)
+    if compares_input:
+        headers = ("Prefix", "Original Input", "Symbolic Input", "Output Route")
     sections = []
     for required in (True, False):
         rows = []
@@ -133,8 +135,12 @@ def format_object_table(kind, rules, lang):
                 keys = [k for k in ROUTE_FIELDS if k in visible]
                 if changes.get("Action") == "changed" or not keys:
                     keys = ROUTE_FIELDS
+                if rule.get("inputFields"):
+                    keys = rule["inputFields"]
+                if compares_input:
+                    cells.append(f'<td>{route_inputs(rule["originalInput"], keys)}</td>')
                 full = route_inputs(inputs, (*ROUTE_FIELDS, "MED")).replace("<br>", ", ")
-                title = ("完整输入路由" if zh else "Full input route") + " · " + full
+                title = "Full input route · " + full
                 cells.append(f'<td title="{title}">{route_inputs(inputs, keys)}</td>')
             elif kind == "community_list":
                 cells.append(f'<td>{html_escape(inputs["Comm"])}</td>')
@@ -145,13 +151,13 @@ def format_object_table(kind, rules, lang):
             continue
         if required:
             role, icon = "required", REPAIR_ICON_HTML
-            title = "所需更改" if zh else "Required Changes"
+            title = "Required Changes"
         else:
             role, icon = "preserve", PROTECT_ICON_HTML
             if has_relaxed:
-                title = "保持或放宽的约束" if zh else "Preserved or Relaxed Constraints"
+                title = "Preserved or Relaxed Constraints"
             else:
-                title = "保持的约束" if zh else "Preserved Constraints"
+                title = "Preserved Constraints"
         columns = "".join(f'<th scope="col">{label}</th>' for label in headers)
         sections.append(
             f'<tbody class="diff-{role}">'
@@ -198,7 +204,7 @@ def format_rules_table(rules: list, lang: str) -> str:
             })
 
     repair_note = (
-        "为修复违规前缀，需满足："
+        "为修复违规 Prefix，需满足："
         if lang == "zh"
         else "To repair violated prefix(es):"
     )
@@ -318,9 +324,11 @@ def prebuild_object_views(oid: str, meta: dict, raw_sub: dict, islands_by_id: di
         full_fm = "empty"
     else:
         kind = oid.split(":")[1]
-        full_en = format_object_table(kind, rules, "en")
-        full_zh = format_object_table(kind, rules, "zh")
-        full_fm = meta.get("formula", "empty")
+        full_en = full_zh = format_object_table(kind, rules)
+        if meta.get("exampleBehavior"):
+            full_en = full_en.replace("Preserved Constraints", "Example behavior after repair")
+            full_zh = full_zh.replace("Preserved Constraints", "修复后的行为示例")
+        full_fm = meta.get("formula", "")
 
     return {
         "islandId": island_id,
@@ -346,7 +354,7 @@ def prebuild_object_views(oid: str, meta: dict, raw_sub: dict, islands_by_id: di
     }
 
 
-def prebuild_joint_repairs(raw_joint: dict) -> dict:
+def prebuild_joint_repairs(raw_joint: dict, views: dict) -> dict:
     """Precompute EN/ZH structured tooltip payloads for multi-object Joint Functional Subspecs."""
     out = {}
     for pfx, groups in (raw_joint or {}).items():
@@ -356,14 +364,22 @@ def prebuild_joint_repairs(raw_joint: dict) -> dict:
             coup_en = "<br>".join(highlight_translation_text(x) for x in (g.get("couplingEn") or []))
             coup_zh = "<br>".join(highlight_translation_text(x) for x in (g.get("couplingZh") or []))
             hdr_en = '<div class="joint-header-line">Joint Functional Subspec (modify together):</div>'
-            hdr_zh = '<div class="joint-header-line">联合函数子规约（需同时满足）：</div>'
+            hdr_zh = '<div class="joint-header-line">Joint Functional Subspec（需同时满足）：</div>'
             extra_en = f'<div class="joint-coupling-box">{coup_en}</div>' if coup_en else ""
             extra_zh = f'<div class="joint-coupling-box">{coup_zh}</div>' if coup_zh else ""
+            def joint_table(lang):
+                if rules:
+                    return format_rules_table(rules, lang)
+                return "".join(
+                    f'<div class="joint-member">{html_escape(oid.split(":")[-1])}</div>'
+                    + views[oid]["full"][lang] for oid in g["objects"]
+                )
+
             out[pfx].append({
                 "id": g.get("id", f"joint_{idx}"),
                 "objects": g.get("objects") or [],
-                "en": hdr_en + format_rules_table(rules, "en") + extra_en,
-                "zh": hdr_zh + format_rules_table(rules, "zh") + extra_zh,
+                "en": hdr_en + joint_table("en") + extra_en,
+                "zh": hdr_zh + joint_table("zh") + extra_zh,
                 "formula": g.get("formula", ""),
             })
     return out
@@ -506,7 +522,7 @@ def attach_object_policy_links(routers: list, objects: dict):
         view["policyLinks"] = links
 
 
-def load_task_bundle(task_num: int):
+def load_task_bundle(task_num):
     qdir = INTERFACE_DIR / f"question{task_num}"
     routers = []
     router_def_lines = {}
@@ -534,7 +550,7 @@ def load_task_bundle(task_num: int):
     raw_sub = sub_doc["objects"]
     objects = {oid: prebuild_object_views(oid, meta, raw_sub, islands_by_id) for oid, meta in raw_sub.items()}
     attach_object_policy_links(routers, objects)
-    joint_repairs = prebuild_joint_repairs(sub_doc.get("jointRepairs") or {})
+    joint_repairs = prebuild_joint_repairs(sub_doc.get("jointRepairs") or {}, objects)
 
     highlights = [ln.strip() for ln in read_text(qdir / "3_highlight.txt").splitlines() if ln.strip()]
 
@@ -572,7 +588,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Explainable Network Configuration Repair via Functional Subspecifications - User Study</title>
+    <title>Explainable Network Configuration Repair via Symbolic Functional Subspecification - User Study</title>
     <style>
         * {
             margin: 0;
@@ -863,7 +879,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .panel-questions { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; }
 
         @media (max-width: 1200px) {
-            .question-layout { grid-template-columns: 1fr; grid-template-rows: auto; }
+            .question-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
             .panel-topology, .panel-specification, .panel-config, .panel-questions { grid-column: 1; grid-row: auto; }
         }
 
@@ -1020,11 +1036,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             color: #334155;
             letter-spacing: normal;
         }
-        .question-layout[data-pinned-obj-id] .route-legend,
-        .question-layout[data-active-prefix]:not([data-active-prefix=""]) .route-legend { display: grid; }
+        :is(.question-layout, .fixed-topology-mini)[data-pinned-obj-id] .route-legend,
+        :is(.question-layout, .fixed-topology-mini)[data-active-prefix]:not([data-active-prefix=""]) .route-legend { display: grid; }
         .route-legend > span { display: flex; align-items: center; gap: 5px; }
         /* Show the whole second row when either change is highlighted in the diagram. */
-        .question-layout:not(:has(.topo-link-dir:is(.link-active-green, .link-active-red))) .route-legend > .route-change {
+        :is(.question-layout, .fixed-topology-mini):not(:has(.topo-link-dir:is(.link-active-green, .link-active-red))) .route-legend > .route-change {
             display: none;
         }
         .route-legend svg { width: 23px; stroke: var(--route-color); }
@@ -1037,8 +1053,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
         /* Policy-only highlights do not establish whether a route propagated. */
         .route-legend .policy-only,
-        .question-layout[data-pinned-obj-id]:not(:has(.has-active-obj-rib)) .route-legend .no-propagation { display: none; }
-        .question-layout[data-pinned-obj-id]:not(:has(.has-active-obj-rib)) .route-legend .policy-only { display: inline; }
+        :is(.question-layout, .fixed-topology-mini)[data-pinned-obj-id]:not(:has(.has-active-obj-rib)) .route-legend .no-propagation { display: none; }
+        :is(.question-layout, .fixed-topology-mini)[data-pinned-obj-id]:not(:has(.has-active-obj-rib)) .route-legend .policy-only { display: inline; }
 
         .specification-text {
             font-family: var(--ui-font);
@@ -1131,13 +1147,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .fixed-top-bar.visible { display: block; }
+        .fixed-topology-mini {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 4px;
+        }
+        .fixed-topology-mini .route-legend {
+            flex: none;
+            grid-template-columns: max-content;
+            row-gap: 3px;
+        }
         .fixed-topology-mini svg.topo-svg-inline {
             width: 95%;
-            max-width: 100%;
-            max-height: none;
+            min-width: 0;
             height: auto;
             display: block;
-            margin: 0 auto;
         }
 
         @media (max-width: 1200px) {
@@ -1150,7 +1175,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 border-radius: 0 0 10px 10px;
                 padding: 7px 14px;
             }
-            .fixed-topology-mini svg.topo-svg-inline { width: 95%; max-height: min(320px, 40vh); }
+            .fixed-topology-mini svg.topo-svg-inline {
+                max-width: calc(min(320px, 40vh) * var(--figure-ratio));
+            }
         }
 
         /* Config Legend (compact single-row bar with balanced cushion) */
@@ -1420,6 +1447,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .browser-chrome .option-diff-content,
         .browser-edge .option-diff-content,
         .browser-other .option-diff-content,
+        .browser-chrome .answer-explanation code,
+        .browser-edge .answer-explanation code,
+        .browser-other .answer-explanation code,
         .browser-chrome .diff-line,
         .browser-edge .diff-line,
         .browser-other .diff-line {
@@ -1500,23 +1530,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .config-field.kind-prefix-list { color: #1565c0; }
         .config-field.kind-community-list { color: #2e7d32; }
 
-        .config-field.repair-subspec:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned):not(.config-field-def-target):not(.config-field-ref-peer) {
-            outline: 1.65px dashed #1D4ED8;
-            outline-offset: 0px;
-        }
-
-        .config-field.island-purple.repair-subspec:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned):not(.config-field-def-target):not(.config-field-ref-peer) {
-            outline-color: #7E22CE;
-        }
-
-        .config-field.island-brown.repair-subspec:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned):not(.config-field-def-target):not(.config-field-ref-peer) {
-            outline-color: #B45309;
-        }
-
+        .config-field.repair-subspec { --repair-outline: #1D4ED8; }
+        .config-field.island-purple.repair-subspec { --repair-outline: #7E22CE; }
+        .config-field.island-brown.repair-subspec { --repair-outline: #B45309; }
         .config-field.joint-subspec {
             background: #dcd7ff;
-            outline: 1.5px dashed #5b54d6;
-            outline-offset: 0px;
+            --repair-outline: #5b54d6;
+        }
+
+        .config-field:is(.repair-subspec, .joint-subspec):not(.list-run):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned):not(.config-field-def-target):not(.config-field-ref-peer) {
+            outline: 1.65px dashed var(--repair-outline);
+        }
+
+        /* Adjacent entries share one outline. Hover and pin use the existing SVG group boxes. */
+        .config-field.list-run { box-shadow: none; }
+        .config-field.list-run-start::after {
+            content: "";
+            position: absolute;
+            inset: 0 0 calc(-1lh * var(--list-extra-rows));
+            border-radius: 3px;
+            background: inherit;
+            z-index: -1;
+            pointer-events: auto;
+        }
+        .config-field.list-run-start:is(.repair-subspec, .joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned)::after {
+            outline: 1.65px dashed var(--repair-outline);
         }
 
         .config-field.empty-subspec,
@@ -1801,6 +1839,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .subspec-community { color: #0080ff; font-weight: 900; }
         .subspec-number { color: #16a34a; font-weight: 900; }
 
+        .joint-member { font-weight: 700; margin: 14px 0 5px; }
         .joint-header-line {
             color: #4338ca;
             font-weight: 800;
@@ -2075,8 +2114,45 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .btn-secondary { background: #64748b; color: white; }
         .btn-secondary:hover { background: #475569; }
 
+        #sampleExplanation[hidden], #sampleFeedback:empty { display: none; }
+        #sampleAction, #sampleFeedback, #sampleExplanation summary {
+            width: 100%;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font: 600 14.5px/21px var(--ui-font);
+            text-align: center;
+        }
+        #sampleFeedback {
+            margin-top: 10px; scroll-margin-bottom: 12px;
+            box-shadow: inset 0 0 0 1px var(--feedback-border);
+        }
+        #sampleFeedback[data-result="incorrect"] { background: #f8d7da; color: #721c24; --feedback-border: #f5c6cb; }
+        #sampleFeedback[data-result="incomplete"] { background: #fff3cd; color: #856404; --feedback-border: #ffeaa7; }
+        #sampleFeedback[data-result="correct"] { background: #d4edda; color: #155724; --feedback-border: #c3e6cb; }
+        #sampleExplanation { padding: 0; margin-top: 10px; border: 0; box-shadow: inset 0 0 0 1px #e2e8f0; }
+        #sampleExplanation summary { cursor: pointer; color: var(--ink); }
+        #sampleExplanation > div { padding: 4px 17px 14px; }
         /* Start screen */
         .start-screen { text-align: center; padding: 20px 12px 28px 12px; }
+        .start-screen h2 { color: var(--blue-dark); font-size: 28px; line-height: 1.35; }
+        .group-info {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px 16px;
+            margin: 16px auto 26px;
+            color: #334155;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        .group-info strong { display: inline-block; padding: 3px 12px; border-radius: 16px; color: white; background: var(--theme-grad); }
+        .group-info span + span { border-left: 1px solid #bac5d6; padding-left: 16px; }
+        .group-info .with-subspecs { color: #08785f; font-weight: 600; }
+        .group-info .without-subspecs { color: #b33947; font-weight: 600; }
+        @media (max-width: 960px) {
+            .group-info { flex-direction: column; }
+            .group-info span + span { border: none; padding: 0; }
+        }
         .start-info {
             background: white;
             border: 1px solid var(--line);
@@ -2097,7 +2173,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             font-weight: 650;
         }
         .start-info ul { list-style: none; padding: 0; }
-        .start-info li { padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; line-height: 1.58; color: #334155; }
+        .start-info li { display: flex; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; line-height: 1.58; color: #334155; }
         .start-info li:last-child { border-bottom: none; }
         .start-info li::before { content: "✓ "; color: #08785f; font-weight: bold; margin-right: 8px; }
         .start-info .btn-container { margin-top: 22px; }
@@ -2156,12 +2232,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .answer-option-checkmark.incorrect { background: #dc2626; }
         .answer-explanation {
             background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-            padding: 14px 17px; margin-top: 14px; font-family: var(--ui-font); font-size: 13.8px; font-weight: 420; line-height: 1.58; white-space: pre-line; color: #24364e;
+            padding: 14px 17px; margin-top: 14px; font-family: var(--ui-font); font-size: 13.8px; font-weight: 500; line-height: 1.58; white-space: pre-line; color: #24364e;
         }
         .answer-explanation h4 { color: var(--ink); font-family: var(--ui-font); margin-bottom: 8px; font-size: 14.5px; font-weight: 650; }
         .answer-explanation code {
             font-family: var(--config-font);
-            font-size: 12.8px;
+            font-size: 13.5px;
+            font-weight: 525;
             background: #eef2f7;
             padding: 1px 5px;
             border-radius: 4px;
@@ -2169,8 +2246,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(17, 36, 61, 0.36); }
         .modal-content { background: white; border: 1px solid var(--line); margin: 12% auto; padding: 24px 26px; border-radius: 12px; width: 90%; max-width: 460px; text-align: center; box-shadow: 0 20px 60px rgba(24, 41, 66, 0.22); }
-        .modal h3 { color: var(--ink); font-family: var(--ui-font); margin-bottom: 12px; font-size: 16.5px; font-weight: 650; }
-        .modal p { margin-bottom: 20px; line-height: 1.55; color: #475569; font-size: 14px; }
+        dialog.modal-content { margin: auto; }
+        dialog.modal-content::backdrop { background: rgba(17, 36, 61, 0.36); }
+        .modal-content h3 { color: var(--ink); font-family: var(--ui-font); margin-bottom: 12px; font-size: 16.5px; font-weight: 650; }
+        .modal-content p { margin-bottom: 20px; line-height: 1.55; color: #475569; font-size: 14px; }
         .modal-buttons { display: flex; justify-content: center; gap: 12px; }
         .modal-buttons .btn { padding: 10px 22px; font-size: 0.98em; }
         .netlify-form-hidden { display: none; }
@@ -2201,7 +2280,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="barin">
             <div class="brand">
                 <span class="brand-name">SpecLoom</span>
-                <h1 id="header-title">Explainable Network Configuration Repair via Functional Subspecifications - User Study</h1>
+                <h1 id="header-title">Explainable Network Configuration Repair via Symbolic Functional Subspecification - User Study</h1>
             </div>
             <div class="bar-right">
                 <div class="header-status-row" id="progressBarContainer" style="display: none;">
@@ -2215,6 +2294,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                         <span class="timer-seg"><span id="currentQuestionLabel">Current Question</span>: <span id="questionTimer">00:00</span></span>
                     </div>
                 </div>
+
                 <div class="language-switcher" id="langSwitcher">
                     <button class="lang-btn" id="lang-en" onclick="switchLanguage('en')">English</button>
                     <button class="lang-btn" id="lang-zh" onclick="switchLanguage('zh')">中文</button>
@@ -2238,16 +2318,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div id="testContent"></div>
     </div>
 
-    <div id="confirmModal" class="modal">
-        <div class="modal-content">
-            <h3 id="confirm-title">Confirm Selection</h3>
-            <p id="confirm-text">You cannot go back to the previous question after confirming your selection, please choose carefully.</p>
-            <div class="modal-buttons">
-                <button class="btn btn-secondary" onclick="closeConfirmModal()" id="confirm-cancel">Cancel</button>
-                <button class="btn btn-primary" onclick="confirmSelection()" id="confirm-confirm">Confirm Selection</button>
-            </div>
+    <dialog id="confirmModal" class="modal-content" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+        <h3 id="confirm-title"></h3>
+        <p id="confirm-text"></p>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" onclick="closeConfirmModal()" id="confirm-cancel" autofocus>Cancel</button>
+            <button class="btn btn-primary" onclick="confirmSelection()" id="confirm-confirm">Confirm Selection</button>
         </div>
-    </div>
+    </dialog>
 
     <div id="susValidationModal" class="modal">
         <div class="modal-content">
@@ -2261,6 +2339,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     <script>
         const TASKS = __TASKS_JSON__;
+        const SAMPLES = __SAMPLES_JSON__;
+        // Share panel rendering and event handlers. Only TASKS feed the study records.
+        const PANELS = [...TASKS, ...SAMPLES];
+        let sampleIndex = -1;
         let userGroup = '__FIXED_GROUP__';
         let currentLanguage = '__FIXED_LANG__';
         let userNumber = '';
@@ -2273,7 +2355,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         const textConstants = {
             'en': {
-                title: 'Explainable Network Configuration Repair via Functional Subspecifications - User Study',
+                title: 'Explainable Network Configuration Repair via Symbolic Functional Subspecification - User Study',
                 progress: 'Question',
                 totalTimeLabel: 'Total Time',
                 currentQuestionLabel: 'Current Question',
@@ -2293,7 +2375,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 pecHeaderLabel: 'Prefix Equivalence Classes (PECs):',
                 prefixesHeaderLabel: 'Prefixes:',
                 functionalSubspecs: 'repair functional subspecs',
-                jointLevelSubspecs: 'joint repair subspecs',
+                jointLevelSubspecs: 'Joint Functional Subspecs',
                 emptyLevelSubspecs: 'non-repair functional subspecs',
                 emptyLevelSubspecsShort: 'non-repair ...',
                 controlConfigObjects: 'config objects',
@@ -2301,16 +2383,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 userNotesPlaceholder: 'Record any thoughts, observations, or notes about this question...',
                 nextQuestion: 'Next Question',
                 confirmTitle: 'Confirm Selection',
-                confirmText: 'You cannot go back to the previous question after confirming your selection, please choose carefully.',
+                confirmText: 'Continue to the next question? Once you confirm, you cannot return to this question.',
+                confirmPractice: 'Start the user study?',
+                confirmLast: 'Continue to the survey? Once you confirm, you cannot change your answers.',
                 cancel: 'Cancel',
                 confirm: 'Confirm Selection',
                 showFixedBar: 'Show Fixed Bar',
                 hideFixedBar: 'Hide Fixed Bar',
+                welcome: 'Welcome to the user study',
+                assignedTo: 'You are assigned to',
+                groupName: 'Group {group}',
+                withSubspecs: 'WITH subspecs',
+                withoutSubspecs: 'WITHOUT subspecs',
                 instructions: 'Test Instructions',
-                instruction1: 'You will be presented with two configuration repair questions. Please read each question carefully and select all correct patches.',
-                instruction2: 'You cannot go back to the previous question after confirming your selection, please choose carefully.',
-                instruction3: 'You may quit the user study at any time during the session.',
-                startTest: 'Enter',
+                instruction1: 'You will answer {count} questions, including one sample question.',
+                instruction2: 'Read each question carefully and select all correct options.',
+                instruction3: 'Review your choices before confirming. You cannot return to a question once you confirm.',
+                instruction4: 'You may leave the study at any time.',
+                sampleProgress: 'Sample Question',
+                startSamples: 'Enter',
+                checkSample: 'Check',
+                sampleFeedback: {
+                    incorrect: '✗ You have selected some incorrect options.',
+                    incomplete: '⚠ Please select all correct options.',
+                    correct: '✓ All correct! Well done!'
+                },
                 completionTitle: '🎉 Test Completed!',
                 completionText: '<strong>Thank you for participating in this user study.</strong><br><em>You can click "VIEW ANSWER EXPLANATIONS" to see our provided answers with subspecs.</em><br><em>Please complete the System Usability Scale (SUS), then click "Complete" to submit your responses.</em>',
                 viewAnswerExplanations: 'View Answer Explanations',
@@ -2348,7 +2445,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 susValidationText: 'Please answer all 10 System Usability Scale questions before completing the survey.'
             },
             'zh': {
-                title: '基于函数子规约的可解释网络配置修复 - 用户研究',
+                title: '可解释的网络配置修复 - 用户研究',
                 progress: '问题',
                 totalTimeLabel: '总时间',
                 currentQuestionLabel: '当前问题',
@@ -2358,36 +2455,50 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 routeLegend: ['路由传播', '路由未传播', '新增', '删除', '策略方向'],
                 symbolicRibNoneSuffix: '（无）',
                 networkSpec: '网络规约',
-                coreConfig: '网络配置（无子规约）',
-                coreConfigWithSubspecs: '网络配置（含子规约）',
+                coreConfig: '网络配置（无 Subspecs）',
+                coreConfigWithSubspecs: '网络配置（含 Subspecs）',
                 maintenanceTask: '修复任务',
-                prefixBarTitle: '路由前缀 — 点击前缀查看对应期望 RIB 条目与函数子规约：',
-                prefixBarHint: '（再次点击已选前缀可显示全部）',
-                prefixSatisfiedLabel: '正确前缀：',
-                prefixViolatedLabel: '错误前缀：',
-                pecHeaderLabel: '前缀等价类 (PEC)：',
-                prefixesHeaderLabel: '路由前缀：',
-                functionalSubspecs: '修复函数子规约',
-                jointLevelSubspecs: '联合修复函数子规约',
-                emptyLevelSubspecs: '非修复函数子规约',
-                emptyLevelSubspecsShort: '非修复...',
+                prefixBarTitle: 'Prefixes — 点击 Prefix 查看对应的期望 RIB 条目与 Functional Subspecs',
+                prefixBarHint: '（再次点击已选 Prefix 可显示全部）',
+                prefixSatisfiedLabel: '满足规约的 Prefix',
+                prefixViolatedLabel: '违反规约的 Prefix',
+                pecHeaderLabel: 'Prefix Equivalence Classes (PECs)',
+                prefixesHeaderLabel: 'Prefixes',
+                functionalSubspecs: '候选修复对象',
+                jointLevelSubspecs: '联合修复对象',
+                emptyLevelSubspecs: '配置对象',
                 controlConfigObjects: '配置对象',
                 userNotes: '问题笔记',
                 userNotesPlaceholder: '记录您对此问题的任何想法、观察或笔记...',
                 nextQuestion: '下一题',
                 confirmTitle: '确认选择',
-                confirmText: '您确认选择后，就无法返回到上一题了。请仔细选择。',
+                confirmText: '确定进入下一题吗？确认后将无法返回本题。',
+                confirmPractice: '确认开始用户研究？',
+                confirmLast: '确定进入问卷调查吗？确认后将无法修改答案。',
                 cancel: '取消',
                 confirm: '确认选择',
                 showFixedBar: '显示固定栏',
                 hideFixedBar: '隐藏固定栏',
-                instructions: '测试说明',
-                instruction1: '您将看到两道网络配置修复问题。请仔细阅读每个问题，并选择所有正确的补丁选项。',
-                instruction2: '您确认选择后，就无法返回到上一题了。请仔细选择。',
-                instruction3: '您在中间可以随时退出本次用户研究。',
-                startTest: '开始',
+                welcome: '欢迎参加本次用户研究',
+                assignedTo: '您被分配到',
+                groupName: '{group} 组',
+                withSubspecs: '显示 Subspecs',
+                withoutSubspecs: '不显示 Subspecs',
+                instructions: '答题说明',
+                instruction1: '您将完成 {count} 道题，其中包括 1 道练习题。',
+                instruction2: '请仔细阅读每道题，选出所有正确选项。',
+                instruction3: '请在确认前检查您的选择。确认后将无法返回本题。',
+                instruction4: '您可以随时退出本次用户研究。',
+                sampleProgress: '练习题',
+                startSamples: '开始',
+                checkSample: '确认',
+                sampleFeedback: {
+                    incorrect: '✗ 您选择了一些不正确的选项。',
+                    incomplete: '⚠ 请选择所有正确的选项。',
+                    correct: '✓ 全部正确！做得好！'
+                },
                 completionTitle: '🎉 测试完成！',
-                completionText: '<strong>感谢您参与本次用户研究。</strong><br><em>您可以点击“查看答案解析”按钮，查看我们提供的解答及其子规约说明。</em><br><em>请完成系统可用性量表（SUS），然后点击“完成”按钮提交您的回答。</em>',
+                completionText: '<strong>感谢您参与本次用户研究。</strong><br><em>您可以点击“查看答案解析”按钮，查看解答及对应的 Functional Subspecs。</em><br><em>请完成系统可用性量表（SUS），然后点击“完成”按钮提交您的回答。</em>',
                 viewAnswerExplanations: '查看答案解析',
                 backToResults: '返回结果',
                 previousAnswer: '上一答案',
@@ -2414,7 +2525,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 survey: '问卷调查',
                 surveyQuestion1: '在排查或修复路由协议配置时，您通常遇到哪些挑战？',
                 surveyQuestion1Placeholder: '请描述您遇到的挑战...',
-                surveyQuestion2: '您认为我们的函数子规约对配置修复有帮助吗？如果有，请描述它是如何帮助的？',
+                surveyQuestion2: '您认为 Functional Subspecs 对配置修复有帮助吗？如果有，请描述它是如何帮助的？',
                 surveyQuestion2Placeholder: '请描述我们的工具是如何帮助的...',
                 complete: '完成',
                 submitted: '已提交 ✓',
@@ -2473,7 +2584,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function switchLanguage(lang) {
-            if (currentQuestionIndex >= 0) return;
+            if (currentQuestionIndex >= 0 || sampleIndex >= 0) return;
             currentLanguage = lang;
             localStorage.setItem('selectedLanguage', lang);
             texts = textConstants[lang];
@@ -2484,6 +2595,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function updateStaticHeaderTexts() {
+            document.documentElement.lang = currentLanguage;
             document.title = texts.title;
             document.getElementById('header-title').textContent = texts.title;
             document.getElementById('progressLabel').textContent = texts.progress;
@@ -2491,7 +2603,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             document.getElementById('totalTimeLabel').textContent = texts.totalTimeLabel;
             document.getElementById('currentQuestionLabel').textContent = texts.currentQuestionLabel;
             document.getElementById('confirm-title').textContent = texts.confirmTitle;
-            document.getElementById('confirm-text').textContent = texts.confirmText;
             document.getElementById('confirm-cancel').textContent = texts.cancel;
             document.getElementById('confirm-confirm').textContent = texts.confirm;
             document.getElementById('sus-validation-title').textContent = texts.susValidationTitle;
@@ -2503,30 +2614,96 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             if (sizerHide) sizerHide.textContent = texts.hideFixedBar;
         }
 
+        function questionHasSubspecs(index) {
+            const pattern = groupConfig[userGroup];
+            return pattern[index % pattern.length];
+        }
+
         function showStartScreen() {
+            const withSubspecs = [texts.sampleProgress];
+            const withoutSubspecs = [];
+            TASKS.forEach((_, index) => {
+                const list = questionHasSubspecs(index) ? withSubspecs : withoutSubspecs;
+                list.push(currentLanguage === 'zh' ? `第 ${index + 1} 题` : `Question ${index + 1}`);
+            });
+            const questionList = items => currentLanguage === 'zh' ? `（${items.join('、')}）` : ` (${items.join(', ')})`;
             document.getElementById('testContent').innerHTML = `
                 <div class="start-screen">
+                    <h2>${texts.welcome}</h2>
+                    <div class="group-info">
+                        <span>${texts.assignedTo} <strong>${texts.groupName.replace('{group}', userGroup)}</strong></span>
+                        <span class="with-subspecs">${texts.withSubspecs}${questionList(withSubspecs)}</span>
+                        <span class="without-subspecs">${texts.withoutSubspecs}${questionList(withoutSubspecs)}</span>
+                    </div>
                     <div class="start-info">
                         <h3>${texts.instructions}</h3>
                         <ul>
-                            <li>${texts.instruction1}</li>
+                            <li>${texts.instruction1.replace('{count}', SAMPLES.length + TASKS.length)}</li>
                             <li>${texts.instruction2}</li>
                             <li>${texts.instruction3}</li>
+                            <li>${texts.instruction4}</li>
                         </ul>
                         <div class="btn-container">
-                            <button class="btn btn-primary" onclick="startActualTest()">${texts.startTest}</button>
+                            <button class="btn btn-primary" onclick="showSample(0)">${texts.startSamples}</button>
                         </div>
                     </div>
                 </div>
             `;
         }
 
-        function startActualTest() {
-            startTime = Date.now();
+        function showSample(index) {
+            if (currentQuestionIndex >= 0) return;
+            clearPinnedSubspecInLayout(null);
+            clearRightDockState();
+            sampleIndex = index;
+            if (index === 0) {
+                document.getElementById('langSwitcher').style.display = 'none';
+                document.getElementById('fixedBarToggleBtn').style.display = 'inline-block';
+                document.getElementById('progressBarContainer').style.display = 'flex';
+                startTimer();
+            }
+            renderQuestionPanel(TASKS.length + index, true);
+        }
+
+        function setSampleResult(layout, result) {
+            const feedback = layout.querySelector('#sampleFeedback');
+            feedback.dataset.result = result;
+            feedback.textContent = texts.sampleFeedback[result] || '';
+            const passed = result === 'correct';
+            layout.querySelector('#sampleAction').textContent = passed ? texts.nextQuestion : texts.checkSample;
+            const explanation = layout.querySelector('#sampleExplanation');
+            explanation.hidden = !passed;
+            explanation.open = false;
+            if (result) feedback.scrollIntoView({block: 'nearest'});
+        }
+
+        function checkSample() {
+            const layout = document.querySelector('#testContent .question-layout');
+            const options = SAMPLES[sampleIndex][currentLanguage].question.options;
+            const selected = [...layout.querySelectorAll('input[name="options"]:checked')].map(cb => cb.value);
+            const correct = checkTaskCorrect(selected, TASKS.length + sampleIndex);
+            if (!correct) {
+                const incorrect = options.some(opt => !opt.correct && selected.includes(opt.value));
+                setSampleResult(layout, incorrect ? 'incorrect' : 'incomplete');
+                return;
+            }
+            // Check gives feedback first. Only Next Question opens the confirmation.
+            if (layout.querySelector('#sampleFeedback').dataset.result !== 'correct') {
+                setSampleResult(layout, 'correct');
+                return;
+            }
+            openConfirmNextModal();
+        }
+
+        function advanceSample() {
+            if (sampleIndex + 1 < SAMPLES.length) {
+                showSample(sampleIndex + 1);
+                return;
+            }
+            clearPinnedSubspecInLayout(null);
+            clearRightDockState();
+            sampleIndex = -1;
             startTimer();
-            document.getElementById('langSwitcher').style.display = 'none';
-            document.getElementById('fixedBarToggleBtn').style.display = 'inline-block';
-            document.getElementById('progressBarContainer').style.display = 'flex';
             showQuestion(0);
         }
 
@@ -2539,6 +2716,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function startTimer() {
             if (timerInterval) clearInterval(timerInterval);
+            startTime = Date.now();
+            totalTime = 0;
+            document.getElementById('totalTimer').textContent = '00:00';
             timerInterval = setInterval(() => {
                 const now = Date.now();
                 if (startTime) {
@@ -2555,6 +2735,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function stopTimer() {
             if (timerInterval) {
+                totalTime = Date.now() - startTime;
                 clearInterval(timerInterval);
                 timerInterval = null;
             }
@@ -2611,7 +2792,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function formatPayloadHTML(payload, showFormula) {
             if (!payload) return '';
-            if (!showFormula) {
+            if (!showFormula || !payload.formula) {
                 return `<div class="tooltip-translated">${payload.transHtml}</div>`;
             }
             return `<div class="tooltip-translated">${payload.transHtml}</div><div class="tooltip-separator"></div><div class="tooltip-formula">${escapeHtml(payload.formula)}</div>`;
@@ -2821,7 +3002,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function renderRouterConfigs(task, showSubspecs, prefix) {
             const cat = categorizeTerms(task.highlights);
-            const hasAnyJoint = Object.values(task.jointRepairs || {}).some(arr => arr && arr.length > 0);
+            const jointMembers = new Set(Object.values(task.jointRepairs || {}).flat().flatMap(group => group.objects));
+            const hasAnyJoint = jointMembers.size > 0;
+            const hasIndividual = Object.entries(task.objects).some(([oid, obj]) => obj.canRepair && !jointMembers.has(oid));
             const violIslands = (task.islands || []).filter(isl => isl.repairPrefixes && isl.repairPrefixes.length > 0);
             const islColors = [...new Set(violIslands.map(isl => ['blue', 'purple', 'brown'].includes(isl.color) ? isl.color : 'blue'))];
             let funcCls = 'func-level';
@@ -2841,7 +3024,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                         <div class="legend-item"><div class="legend-color prefix-list"></div><span>prefix-lists</span></div>
                         <div class="legend-item"><div class="legend-color community-list"></div><span>community-lists</span></div>
                         ${showSubspecs ? `
-                            <div class="legend-item"><div class="legend-color ${funcCls}"></div><span>${texts.functionalSubspecs}</span></div>
+                            ${hasIndividual ? `<div class="legend-item"><div class="legend-color ${funcCls}"></div><span>${texts.functionalSubspecs}</span></div>` : ''}
                             ${hasAnyJoint ? `<div class="legend-item"><div class="legend-color joint-level"></div><span>${texts.jointLevelSubspecs}</span></div>` : ''}
                             <div class="legend-item"><div class="legend-color ${emptyCls}"></div><span class="legend-nonrepair-text" data-full="${escapeHtml(texts.emptyLevelSubspecs)}" data-short="${escapeHtml(texts.emptyLevelSubspecsShort)}">${texts.emptyLevelSubspecs}</span></div>
                         ` : `
@@ -2921,7 +3104,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function buildFourPanelHTML(taskIdx, showSubspecs, isReview = false) {
-            const task = TASKS[taskIdx];
+            const task = PANELS[taskIdx];
             const langBundle = task[currentLanguage];
             const prefix = isReview ? `ans${taskIdx}` : `q${taskIdx}`;
 
@@ -2950,7 +3133,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 }
             }).join('');
 
-            const extraHtml = !isReview
+            const isSample = taskIdx >= TASKS.length;
+            const extraHtml = isSample ? `
+                <div class="btn-container">
+                    <button type="button" id="sampleAction" class="btn btn-primary" onclick="checkSample()">${texts.checkSample}</button>
+                </div>
+                <div id="sampleFeedback" role="status" aria-live="polite"></div>
+                <details id="sampleExplanation" class="answer-explanation" hidden><summary>${texts.answerExplanation}</summary><div>${langBundle.answer}</div></details>` : !isReview
                 ? `
                     <textarea class="user-notes-input" id="userNotesInput" rows="2" placeholder="${escapeHtml(texts.userNotesPlaceholder)}"></textarea>
                     <div class="btn-container">
@@ -3026,12 +3215,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const TOPO_LINK_ACTIVE_CLASSES = ['link-active-blue', 'link-active-green', 'link-active-red', 'link-active-policy'];
         const TOPO_NODE_TONE_CLASSES = ['node-tone-blue', 'node-tone-green', 'node-tone-red', 'node-tone-policy'];
 
+        function buildFixedTopology(task, layoutEl) {
+            const mini = document.getElementById('fixedTopologyMini');
+            mini.innerHTML = task.svgFull;
+            const svg = mini.querySelector('.topo-svg-inline');
+            // Cap the image width by its aspect ratio so there is no letterboxing next to the key.
+            const { width, height } = svg.viewBox.baseVal;
+            svg.style.setProperty('--figure-ratio', width / height);
+            mini.append(layoutEl.querySelector('.route-legend').cloneNode(true));
+        }
+
         function syncFixedTopBarFromLayout(layoutEl) {
             const activeLayout = document.querySelector('#testContent .question-layout');
             if (!layoutEl || layoutEl !== activeLayout) return;
             const mainSvg = layoutEl.querySelector('.topo-svg-inline');
             const fixedSvg = document.querySelector('#fixedTopologyMini .topo-svg-inline');
             if (!mainSvg || !fixedSvg) return;
+            const mini = fixedSvg.parentElement;
+            mini.dataset.activePrefix = layoutEl.dataset.activePrefix || '';
+            if (layoutEl.dataset.pinnedObjId) mini.dataset.pinnedObjId = layoutEl.dataset.pinnedObjId;
+            else delete mini.dataset.pinnedObjId;
             fixedSvg.setAttribute('class', mainSvg.getAttribute('class') || '');
             const sel = '.svg-pfx-row, .topo-link-base, .topo-link-dir, .topo-node';
             const srcList = mainSvg.querySelectorAll(sel);
@@ -3146,7 +3349,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const topoSvg = layoutEl.querySelector('.topo-svg-inline');
             const badge = layoutEl.querySelector('.rib-active-obj-badge');
             const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
-            const task = TASKS[taskIdx];
+            const task = PANELS[taskIdx];
             if (!topoSvg || !task) return;
 
             // Reset all per-(router, prefix) rows back to Original Concrete RIB first
@@ -3327,9 +3530,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function syncConfigFieldHighlights(layoutEl) {
             if (!layoutEl) return;
+            const listDefs = layoutEl.querySelectorAll('.panel-config .config-field:is(.kind-prefix-list, .kind-community-list)[data-anchor-role="def"]');
+            for (const run of groupContiguousDefFields(listDefs)) {
+                const grouped = run.length > 1;
+                for (const field of run) {
+                    field.classList.toggle('list-run', grouped);
+                    field.classList.toggle('list-run-start', grouped && field === run[0]);
+                    field.style.removeProperty('--list-extra-rows');
+                }
+                if (grouped) run[0].style.setProperty('--list-extra-rows', run.length - 1);
+            }
             if (layoutEl.getAttribute('data-show-subspecs') === '0') return;
             const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
-            const task = TASKS[taskIdx];
+            const task = PANELS[taskIdx];
             if (!task) return;
             const jointList = Object.values((task && task.jointRepairs) || {}).flat();
             const objToJoint = {};
@@ -3408,7 +3621,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             svg.innerHTML = '';
 
             const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
-            const task = TASKS[taskIdx];
+            const task = PANELS[taskIdx];
             const allJoints = Object.values((task && task.jointRepairs) || {}).flat();
             if (!allJoints.length) return;
 
@@ -3422,9 +3635,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     const el = stage.querySelector(`.config-field[data-obj-id="${CSS.escape(oid)}"]`);
                     if (el && el.offsetParent !== null) {
                         const r = el.getBoundingClientRect();
+                        const line = el.closest('.config-line').getBoundingClientRect();
+                        const extra = Number(el.style.getPropertyValue('--list-extra-rows')) * line.height;
                         anchors.push({
+                            top: line.top - stageRect.top,
+                            bottom: line.bottom - stageRect.top + extra,
                             x: r.left - stageRect.left - 3,
-                            y: r.top - stageRect.top + r.height / 2
+                            y: r.top - stageRect.top + (r.height + extra) / 2
                         });
                     }
                 }
@@ -3434,7 +3651,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     const span = Math.max(24, Math.min(46, Math.abs(b.y - a.y) * 0.32)) + gIdx * 8;
                     const cx = Math.max(4, Math.min(a.x, b.x) - span);
                     const path = document.createElementNS(ns, 'path');
-                    path.setAttribute('d', `M ${a.x} ${a.y} C ${cx} ${a.y}, ${cx} ${b.y}, ${b.x} ${b.y}`);
+                    // Long links run between lines and through the margin, clear of the configuration text.
+                    const gutter = 10 + gIdx * 5;
+                    const route = b.top - a.bottom > 30
+                        ? `M ${a.x} ${a.y} Q ${a.x} ${a.bottom} ${a.x-9} ${a.bottom} H ${gutter+6} Q ${gutter} ${a.bottom} ${gutter} ${a.bottom+6} V ${b.top-6} Q ${gutter} ${b.top} ${gutter+6} ${b.top} H ${b.x-9} Q ${b.x} ${b.top} ${b.x} ${b.y}`
+                        : `M ${a.x} ${a.y} C ${cx} ${a.y}, ${cx} ${b.y}, ${b.x} ${b.y}`;
+                    path.setAttribute('d', route);
                     path.setAttribute('class', 'joint-arc-path');
                     path.setAttribute('data-joint-id', jg.id);
                     svg.appendChild(path);
@@ -3456,7 +3678,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const layoutEl = field.closest('.question-layout');
             if (!layoutEl) return null;
             const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
-            const task = TASKS[taskIdx];
+            const task = PANELS[taskIdx];
             if (!task) return null;
 
             const oid = field.getAttribute('data-obj-id');
@@ -3516,16 +3738,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 return;
             }
             currentQuestionIndex = index;
-            const showSubspecs = groupConfig[userGroup][index];
-            document.getElementById('currentQuestion').textContent = String(index + 1);
-            const pbEl = document.getElementById('progressBar');
-            if (pbEl) pbEl.style.width = `${((index + 1) / TASKS.length) * 100}%`;
+            renderQuestionPanel(index, questionHasSubspecs(index));
+        }
+
+        function renderQuestionPanel(index, showSubspecs) {
+            const isSample = sampleIndex >= 0;
+            document.getElementById('progressLabel').textContent = isSample ? texts.sampleProgress : texts.progress;
+            document.getElementById('currentQuestion').textContent = String((isSample ? sampleIndex : index) + 1);
+            document.getElementById('totalQuestionsNum').textContent = String(isSample ? SAMPLES.length : TASKS.length);
+            questionStartTime = Date.now();
+            document.getElementById('questionTimer').textContent = '00:00';
             document.getElementById('testContent').innerHTML = buildFourPanelHTML(index, showSubspecs, false);
 
-            const task = TASKS[index];
-            document.getElementById('fixedTopologyMini').innerHTML = task.svgFull;
-
+            const task = PANELS[index];
             const layoutEl = document.querySelector('#testContent .question-layout');
+            if (sampleIndex >= 0) {
+                layoutEl.addEventListener('change', event => {
+                    if (event.target.matches('input[name="options"]')) setSampleResult(layoutEl, '');
+                });
+            }
+            buildFixedTopology(task, layoutEl);
             applyRibPrefixSelection(layoutEl, '');
             syncConfigFieldHighlights(layoutEl);
             observeConfigLegends(layoutEl || document);
@@ -3534,8 +3766,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 drawJointConnectors(layoutEl);
             });
 
-            questionStartTime = Date.now();
-            document.getElementById('questionTimer').textContent = '00:00';
             window.scrollTo(0, 0);
             checkScrollStickyBar();
         }
@@ -3645,7 +3875,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             hunks.forEach(h => h.refEl.setAttribute('data-active', '1'));
 
             const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
-            const task = TASKS[taskIdx];
+            const task = PANELS[taskIdx];
             const showSubspecs = (layoutEl.getAttribute('data-show-subspecs') !== '0');
             const cat = categorizeTerms(task ? task.highlights : []);
 
@@ -4167,7 +4397,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 const prevRun = runs[runs.length - 1];
                 const prevDf = prevRun[prevRun.length - 1];
                 const prevLine = prevDf.closest('.config-line');
-                if (prevLine && lineEl && prevLine.nextElementSibling === lineEl) {
+                if (prevLine && lineEl && prevLine.nextElementSibling === lineEl &&
+                    prevDf.dataset.defId === df.dataset.defId) {
                     prevRun.push(df);
                 } else {
                     runs.push([df]);
@@ -4660,7 +4891,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             clearRefHoverArtifacts();
 
             const taskIdx = layoutEl ? parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10) : 0;
-            const task = TASKS[taskIdx];
+            const task = PANELS[taskIdx];
             const panel = field.closest('.section') || document;
             const routerSec = field.closest('.config-collapsible');
             const routerName = routerSec ? routerSec.getAttribute('data-router') : '';
@@ -4795,7 +5026,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         function checkScrollStickyBar() {
             const bar = document.getElementById('fixedTopBar');
             if (!bar) return;
-            if (!fixedBarEnabled || currentQuestionIndex < 0 || currentQuestionIndex >= TASKS.length) {
+            if (!fixedBarEnabled || !document.querySelector('#testContent > .question-layout')) {
                 clearRightDockState();
                 return;
             }
@@ -4869,7 +5100,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             }
             const layoutEl = field.closest('.question-layout');
             const taskIdx = layoutEl ? parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10) : 0;
-            const task = TASKS[taskIdx];
+            const task = PANELS[taskIdx];
             const routerSec = field.closest('.config-collapsible');
             const routerName = routerSec ? routerSec.getAttribute('data-router') : '';
             const scope = field.getAttribute('data-scope') || 'config';
@@ -4895,12 +5126,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             });
         }, { passive: true });
 
-        function openConfirmNextModal() { document.getElementById('confirmModal').style.display = 'block'; }
-        function closeConfirmModal() { document.getElementById('confirmModal').style.display = 'none'; }
+        function openConfirmNextModal() {
+            let message = texts.confirmText;
+            if (sampleIndex === SAMPLES.length - 1) message = texts.confirmPractice;
+            else if (currentQuestionIndex === TASKS.length - 1) message = texts.confirmLast;
+            document.getElementById('confirm-text').textContent = message;
+            document.getElementById('confirmModal').showModal();
+        }
+        function closeConfirmModal() { document.getElementById('confirmModal').close(); }
         function closeSusValidationModal() { document.getElementById('susValidationModal').style.display = 'none'; }
 
         function confirmSelection() {
+            if (!document.getElementById('confirmModal').open) return;
             closeConfirmModal();
+            if (sampleIndex >= 0) {
+                advanceSample();
+                return;
+            }
+            if (currentQuestionIndex < 0 || currentQuestionIndex >= TASKS.length) return;
             const selected = Array.from(document.querySelectorAll('#testContent input[name="options"]:checked')).map(cb => cb.value);
             const noteEl = document.getElementById('userNotesInput');
             answers.push(selected);
@@ -4910,7 +5153,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function checkTaskCorrect(selectedValues, taskIdx) {
-            const opts = TASKS[taskIdx][currentLanguage].question.options;
+            const opts = PANELS[taskIdx][currentLanguage].question.options;
             const expected = opts.filter(o => o.correct).map(o => o.value).sort();
             const actual = [...(selectedValues || [])].sort();
             return expected.length === actual.length && expected.every((v, i) => v === actual[i]);
@@ -5180,6 +5423,12 @@ def build_all(output_dir: Path, refresh_svgs_in_place: bool = False):
                     stale_path.unlink()
 
     tasks = [load_task_bundle(1), load_task_bundle(2)]
+    for number in (3, 4):
+        if not (INTERFACE_DIR / f"question{number}" / "3_object_subspecs.json").exists():
+            break
+        tasks.append(load_task_bundle(number))
+    samples = [load_task_bundle("01")]
+    samples_json = json.dumps(samples, ensure_ascii=False).replace("</", "<\\/")
     tasks_json = json.dumps(tasks, ensure_ascii=False).replace("</", "<\\/")
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -5191,6 +5440,7 @@ def build_all(output_dir: Path, refresh_svgs_in_place: bool = False):
                 HTML_TEMPLATE
                 .replace("__INIT_LANG__", lang)
                 .replace("__TASKS_JSON__", tasks_json)
+                .replace("__SAMPLES_JSON__", samples_json)
                 .replace("__FIXED_GROUP__", grp)
                 .replace("__FIXED_LANG__", lang)
             )

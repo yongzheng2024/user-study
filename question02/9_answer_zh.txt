@@ -1,0 +1,7 @@
+<b>只选择选项 2。</b> 题中的每个补丁都从原始配置出发。C1 和 C2 必须都能到达 <code>10.1.2.0/24</code>。
+
+<b>选项 1（错误）</b> 新增 Prefix-list 条目使导入路由获得 <code>100:200</code>。C1 收到该路由，但 C2 的导出策略在 deny 10 拒绝它。
+
+<b>选项 2（正确）</b> 修改 Prefix-list 后，<code>R1_OUT_TO_C2</code> 收到的输入从空 Community 变为 <code>100:200</code>。将 deny 10 改为 permit 10 后，两个客户都收到这条路由。<code>10.2.1.0/24</code> 仍由 permit 20 放行到 C2，且 C1 不可达。
+
+<b>选项 3（错误）</b> 虽然扩展了 <code>isp2_comm</code>，但 <code>100:200</code> 先命中 <code>isp1_comm</code>，在 deny 10 即被拒绝。C2 的导出策略不会继续检查 permit 20。

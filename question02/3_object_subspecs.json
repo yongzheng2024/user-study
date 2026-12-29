@@ -1,0 +1,780 @@
+{
+  "objects": {
+    "r1:prefix_list:isp1_networks": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.1.2.0/24"
+          ],
+          "input": {},
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Match": "false"
+          },
+          "current": {
+            "Match": "true"
+          }
+        }
+      ],
+      "repairs": [
+        "10.1.2.0/24"
+      ],
+      "protects": [
+        "10.1.2.0/24"
+      ],
+      "exampleBehavior": false,
+      "islandId": "pec_1",
+      "linkedRibTargets": [
+        {
+          "router": "ISP1",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "symbolicRibTargets": [
+        {
+          "router": "R1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "specLinks": [
+        {
+          "dir": "ISP1:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "green"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "green"
+        }
+      ],
+      "formula": "(declare-datatypes ((Result_route 0)) (((Reject_route) (Accept_route (asPathLength Int) (med Int) (localPreference Int) (communities (_ BitVec 4))))))\n(declare-fun Function_r1_route_map_R1_OUT_TO_C2\n             ((_ BitVec 32) Int Int Int Int (_ BitVec 4))\n             Result_route)\n(declare-fun |0_dst-ip| () (_ BitVec 32))\n(declare-fun Function_r1_prefix_list_isp1_networks ((_ BitVec 32) Int) Bool)\n(assert (let ((a!1 (=> (= (bvand |0_dst-ip| #xffffff00) #x0a010200)\n               (and (Function_r1_prefix_list_isp1_networks |0_dst-ip| 24)\n                    ((_ is Accept_route)\n                      (Function_r1_route_map_R1_OUT_TO_C2\n                        |0_dst-ip|\n                        24\n                        2\n                        0\n                        100\n                        #x1)))))\n      (a!2 (=> (= (bvand |0_dst-ip| #xffffff00) #x0a020100)\n               (and ((_ is Accept_route)\n                      (Function_r1_route_map_R1_OUT_TO_C2\n                        |0_dst-ip|\n                        24\n                        2\n                        0\n                        100\n                        #x2))))))\n  (and a!1 a!2)))\n\n(check-sat)\n"
+    },
+    "r1:community_list:isp1_comm": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.1.2.0/24"
+          ],
+          "input": {
+            "Comm": "100:200"
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Match": "true"
+          },
+          "current": {
+            "Match": "true"
+          }
+        },
+        {
+          "prefixes": [
+            "10.2.1.0/24"
+          ],
+          "input": {
+            "Comm": "100:300"
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Match": "false"
+          },
+          "current": {
+            "Match": "false"
+          }
+        }
+      ],
+      "repairs": [],
+      "protects": [
+        "10.1.2.0/24",
+        "10.2.1.0/24"
+      ],
+      "exampleBehavior": true,
+      "islandId": "pec_2",
+      "linkedRibTargets": [
+        {
+          "router": "ISP1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "ISP2",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "R1",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.2.1.0/24"
+        }
+      ],
+      "symbolicRibTargets": [
+        {
+          "router": "R1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "specLinks": [
+        {
+          "dir": "ISP1:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "green"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "green"
+        }
+      ],
+      "formula": ""
+    },
+    "r1:community_list:isp2_comm": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.2.1.0/24"
+          ],
+          "input": {
+            "Comm": "100:300"
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Match": "true"
+          },
+          "current": {
+            "Match": "true"
+          }
+        }
+      ],
+      "repairs": [],
+      "protects": [
+        "10.2.1.0/24"
+      ],
+      "exampleBehavior": true,
+      "islandId": "pec_2",
+      "linkedRibTargets": [
+        {
+          "router": "ISP2",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "R1",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.2.1.0/24"
+        }
+      ],
+      "symbolicRibTargets": [],
+      "specLinks": [
+        {
+          "dir": "ISP2:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "policy"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "blue"
+        }
+      ],
+      "formula": ""
+    },
+    "r1:route_map:R1_IN_FROM_ISP1": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.1.2.0/24"
+          ],
+          "input": {
+            "Comm": "∅",
+            "LP": 100,
+            "MED": 0,
+            "ASLen": 1
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Comm": "100:200"
+          },
+          "current": {
+            "Comm": "100:200"
+          }
+        }
+      ],
+      "repairs": [],
+      "protects": [
+        "10.1.2.0/24"
+      ],
+      "exampleBehavior": true,
+      "islandId": "pec_2",
+      "linkedRibTargets": [
+        {
+          "router": "ISP1",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "symbolicRibTargets": [
+        {
+          "router": "R1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "specLinks": [
+        {
+          "dir": "ISP1:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "green"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "green"
+        }
+      ],
+      "formula": ""
+    },
+    "r1:route_map:R1_IN_FROM_ISP2": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.2.1.0/24"
+          ],
+          "input": {
+            "Comm": "∅",
+            "LP": 100,
+            "MED": 0,
+            "ASLen": 1
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Comm": "100:300"
+          },
+          "current": {
+            "Comm": "100:300"
+          }
+        }
+      ],
+      "repairs": [],
+      "protects": [
+        "10.2.1.0/24"
+      ],
+      "exampleBehavior": true,
+      "islandId": "pec_2",
+      "linkedRibTargets": [
+        {
+          "router": "ISP2",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "R1",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.2.1.0/24"
+        }
+      ],
+      "symbolicRibTargets": [],
+      "specLinks": [
+        {
+          "dir": "ISP2:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "policy"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "blue"
+        }
+      ],
+      "formula": ""
+    },
+    "r1:route_map:R1_OUT_TO_C1": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.1.2.0/24"
+          ],
+          "input": {
+            "Comm": "100:200",
+            "LP": 100,
+            "MED": 0,
+            "ASLen": 2
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Action": "Permit"
+          },
+          "current": {
+            "Action": "Permit"
+          }
+        },
+        {
+          "prefixes": [
+            "10.2.1.0/24"
+          ],
+          "input": {
+            "Comm": "100:300",
+            "LP": 100,
+            "MED": 0,
+            "ASLen": 2
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Action": "Deny"
+          },
+          "current": {
+            "Action": "Deny"
+          }
+        }
+      ],
+      "repairs": [],
+      "protects": [
+        "10.1.2.0/24",
+        "10.2.1.0/24"
+      ],
+      "exampleBehavior": true,
+      "islandId": "pec_2",
+      "linkedRibTargets": [
+        {
+          "router": "ISP1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "ISP2",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "R1",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.2.1.0/24"
+        }
+      ],
+      "symbolicRibTargets": [
+        {
+          "router": "R1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "specLinks": [
+        {
+          "dir": "ISP1:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "green"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "green"
+        }
+      ],
+      "formula": ""
+    },
+    "r1:route_map:R1_OUT_TO_C2": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.1.2.0/24"
+          ],
+          "input": {
+            "Comm": "100:200",
+            "LP": 100,
+            "MED": 0,
+            "ASLen": 2
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "originalInput": {
+            "Comm": "∅",
+            "LP": 100,
+            "MED": 0,
+            "ASLen": 2
+          },
+          "original": {
+            "Action": "Deny"
+          },
+          "current": {
+            "Action": "Permit"
+          }
+        },
+        {
+          "prefixes": [
+            "10.2.1.0/24"
+          ],
+          "input": {
+            "Comm": "100:300",
+            "LP": 100,
+            "MED": 0,
+            "ASLen": 2
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "originalInput": {
+            "Comm": "100:300",
+            "LP": 100,
+            "MED": 0,
+            "ASLen": 2
+          },
+          "original": {
+            "Action": "Permit"
+          },
+          "current": {
+            "Action": "Permit"
+          }
+        }
+      ],
+      "repairs": [
+        "10.1.2.0/24"
+      ],
+      "protects": [
+        "10.1.2.0/24",
+        "10.2.1.0/24"
+      ],
+      "exampleBehavior": false,
+      "islandId": "pec_1",
+      "linkedRibTargets": [
+        {
+          "router": "ISP1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "ISP2",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "R1",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.2.1.0/24"
+        }
+      ],
+      "symbolicRibTargets": [
+        {
+          "router": "R1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "specLinks": [
+        {
+          "dir": "ISP1:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "green"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "green"
+        }
+      ],
+      "formula": "(declare-datatypes ((Result_route 0)) (((Reject_route) (Accept_route (asPathLength Int) (med Int) (localPreference Int) (communities (_ BitVec 4))))))\n(declare-fun Function_r1_route_map_R1_OUT_TO_C2\n             ((_ BitVec 32) Int Int Int Int (_ BitVec 4))\n             Result_route)\n(declare-fun |0_dst-ip| () (_ BitVec 32))\n(declare-fun Function_r1_prefix_list_isp1_networks ((_ BitVec 32) Int) Bool)\n(assert (let ((a!1 (=> (= (bvand |0_dst-ip| #xffffff00) #x0a010200)\n               (and (Function_r1_prefix_list_isp1_networks |0_dst-ip| 24)\n                    ((_ is Accept_route)\n                      (Function_r1_route_map_R1_OUT_TO_C2\n                        |0_dst-ip|\n                        24\n                        2\n                        0\n                        100\n                        #x1)))))\n      (a!2 (=> (= (bvand |0_dst-ip| #xffffff00) #x0a020100)\n               (and ((_ is Accept_route)\n                      (Function_r1_route_map_R1_OUT_TO_C2\n                        |0_dst-ip|\n                        24\n                        2\n                        0\n                        100\n                        #x2))))))\n  (and a!1 a!2)))\n\n(check-sat)\n"
+    },
+    "r1:community_list:isp1_comm@R1_OUT_TO_C1": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.1.2.0/24"
+          ],
+          "input": {
+            "Comm": "100:200"
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Match": "true"
+          },
+          "current": {
+            "Match": "true"
+          }
+        },
+        {
+          "prefixes": [
+            "10.2.1.0/24"
+          ],
+          "input": {
+            "Comm": "100:300"
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Match": "false"
+          },
+          "current": {
+            "Match": "false"
+          }
+        }
+      ],
+      "repairs": [],
+      "protects": [
+        "10.1.2.0/24",
+        "10.2.1.0/24"
+      ],
+      "exampleBehavior": true,
+      "islandId": "pec_2",
+      "linkedRibTargets": [
+        {
+          "router": "ISP1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "ISP2",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "R1",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.2.1.0/24"
+        }
+      ],
+      "symbolicRibTargets": [
+        {
+          "router": "R1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "specLinks": [
+        {
+          "dir": "ISP1:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "green"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "green"
+        }
+      ],
+      "formula": "",
+      "isReferenceSite": true
+    },
+    "r1:community_list:isp1_comm@R1_OUT_TO_C2": {
+      "rules": [
+        {
+          "prefixes": [
+            "10.1.2.0/24"
+          ],
+          "input": {
+            "Comm": "100:200"
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Match": "true"
+          },
+          "current": {
+            "Match": "true"
+          }
+        },
+        {
+          "prefixes": [
+            "10.2.1.0/24"
+          ],
+          "input": {
+            "Comm": "100:300"
+          },
+          "inputFields": [
+            "Comm"
+          ],
+          "original": {
+            "Match": "false"
+          },
+          "current": {
+            "Match": "false"
+          }
+        }
+      ],
+      "repairs": [],
+      "protects": [
+        "10.1.2.0/24",
+        "10.2.1.0/24"
+      ],
+      "exampleBehavior": true,
+      "islandId": "pec_2",
+      "linkedRibTargets": [
+        {
+          "router": "ISP1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "ISP2",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "R1",
+          "prefix": "10.2.1.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.2.1.0/24"
+        }
+      ],
+      "symbolicRibTargets": [
+        {
+          "router": "R1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C1",
+          "prefix": "10.1.2.0/24"
+        },
+        {
+          "router": "C2",
+          "prefix": "10.1.2.0/24"
+        }
+      ],
+      "specLinks": [
+        {
+          "dir": "ISP1:R1",
+          "tone": "blue"
+        },
+        {
+          "dir": "R1:C1",
+          "tone": "green"
+        },
+        {
+          "dir": "R1:C2",
+          "tone": "green"
+        }
+      ],
+      "formula": "",
+      "isReferenceSite": true
+    }
+  },
+  "jointRepairs": {
+    "10.1.2.0/24": [
+      {
+        "id": "sample_joint",
+        "objects": [
+          "r1:prefix_list:isp1_networks",
+          "r1:route_map:R1_OUT_TO_C2"
+        ],
+        "formula": "(declare-datatypes ((Result_route 0)) (((Reject_route) (Accept_route (asPathLength Int) (med Int) (localPreference Int) (communities (_ BitVec 4))))))\n(declare-fun Function_r1_route_map_R1_OUT_TO_C2\n             ((_ BitVec 32) Int Int Int Int (_ BitVec 4))\n             Result_route)\n(declare-fun |0_dst-ip| () (_ BitVec 32))\n(declare-fun Function_r1_prefix_list_isp1_networks ((_ BitVec 32) Int) Bool)\n(assert (let ((a!1 (=> (= (bvand |0_dst-ip| #xffffff00) #x0a010200)\n               (and (Function_r1_prefix_list_isp1_networks |0_dst-ip| 24)\n                    ((_ is Accept_route)\n                      (Function_r1_route_map_R1_OUT_TO_C2\n                        |0_dst-ip|\n                        24\n                        2\n                        0\n                        100\n                        #x1)))))\n      (a!2 (=> (= (bvand |0_dst-ip| #xffffff00) #x0a020100)\n               (and ((_ is Accept_route)\n                      (Function_r1_route_map_R1_OUT_TO_C2\n                        |0_dst-ip|\n                        24\n                        2\n                        0\n                        100\n                        #x2))))))\n  (and a!1 a!2)))\n\n(check-sat)\n",
+        "couplingEn": [
+          "Matching the prefix adds 100:200 on import. The C2 export must permit this new input."
+        ],
+        "couplingZh": [
+          "前缀匹配后，导入策略会添加 100:200。C2 的导出策略必须放行带有该标记的路由。"
+        ]
+      }
+    ]
+  },
+  "prefixes": [
+    {
+      "prefix": "10.1.2.0/24",
+      "status": "violated",
+      "islandId": "pec_1"
+    },
+    {
+      "prefix": "10.2.1.0/24",
+      "status": "intact",
+      "islandId": "pec_2"
+    }
+  ],
+  "islands": [
+    {
+      "id": "pec_1",
+      "repairPrefixes": [
+        "10.1.2.0/24"
+      ]
+    },
+    {
+      "id": "pec_2",
+      "protectedPrefixes": [
+        "10.2.1.0/24"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+<b>选项 1、2、3 均正确。</b> 每个补丁都能独立修复违例，并保持另外两个 Prefix 的可达性要求。
+
+<b>选项 1（Prefix-list）</b> 新增 seq 10 后，<code>10.1.1.0/24</code> 也命中 <code>isp1_networks</code>。导入策略为它添加 <code>100:200</code>，C1 收到这条路由，C2 拒绝它。
+
+<b>选项 2（导入 Route-map）</b> 这条路由仍未命中 Prefix-list，但会在 <code>R1_IN_FROM_ISP1</code> 的 permit 20 获得相同的 Community。两个出口的行为与选项 1 相同。
+
+<b>选项 3（导出 Route-map）</b> C1 的导出策略先放行带有 <code>100:200</code> 的路由，再拒绝带有 <code>100:300</code> 的路由，最后放行未带标记的 <code>10.1.1.0/24</code>。R1 的 RIB 保持不变，C2 仍只收到 ISP2 的路由。

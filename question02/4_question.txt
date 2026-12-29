@@ -1,0 +1,31 @@
+Select every patch that satisfies all requirements when applied independently to the original configuration. You may select none.
+
+option1: [no]
+```diff
+  @@ R1 Configuration 6,6 @@
+  ip prefix-list isp1_networks seq  5 permit 10.1.0.0/24
++ ip prefix-list isp1_networks seq 10 permit 10.1.2.0/24
+```
+
+option2: [yes]
+```diff
+  @@ R1 Configuration 6,6 @@
+  ip prefix-list isp1_networks seq  5 permit 10.1.0.0/24
++ ip prefix-list isp1_networks seq 10 permit 10.1.2.0/24
+<br>
+  @@ R1 Configuration 30,31 @@
+- route-map R1_OUT_TO_C2 deny 10
++ route-map R1_OUT_TO_C2 permit 10
+    match community isp1_comm
+```
+
+option3: [no]
+```diff
+  @@ R1 Configuration 10,10 @@
+  ip community-list standard isp2_comm permit 100:300
++ ip community-list standard isp2_comm permit 100:200
+<br>
+  @@ R1 Configuration 17,17 @@
+  route-map R1_IN_FROM_ISP1 permit 20
++   set community 100:200 additive
+```
