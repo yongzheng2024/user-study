@@ -2451,8 +2451,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 routeLegend: ['Propagated', 'Not propagated', 'Added', 'Removed', 'Policy direction'],
                 symbolicRibNoneSuffix: ' (none)',
                 networkSpec: 'Network Specification',
-                coreConfig: 'Network Configurations (Without Subspecs)',
-                coreConfigWithSubspecs: 'Network Configurations (With Subspecs)',
+                coreConfig: 'Network Configurations',
                 maintenanceTask: 'Repair Task',
                 prefixBarTitle: 'Prefixes — click a prefix to highlight related RIB entries & functional subspecs:',
                 prefixBarHint: '(click active prefix again to show all)',
@@ -2544,8 +2543,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 routeLegend: ['路由传播', '路由未传播', '新增', '删除', '策略方向'],
                 symbolicRibNoneSuffix: '（无）',
                 networkSpec: '网络规约',
-                coreConfig: '网络配置（无 Subspecs）',
-                coreConfigWithSubspecs: '网络配置（含 Subspecs）',
+                coreConfig: '网络配置',
                 maintenanceTask: '修复任务',
                 prefixBarTitle: 'Prefixes — 点击 Prefix 查看关联 RIB 条目与 Functional Subspecs',
                 prefixBarHint: '（再次点击已选 Prefix 可显示全部）',
@@ -3285,7 +3283,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
                     <div class="section panel-config">
                         <h2 class="config-heading">
-                            <span class="ph-title">${PANEL_ICONS.code}<span>${showSubspecs ? texts.coreConfigWithSubspecs : texts.coreConfig}</span></span>
+                            <span class="ph-title">${PANEL_ICONS.code}<span>${texts.coreConfig}</span></span>
                             <div class="config-router-tabs">${renderRouterTabs(task, prefix)}</div>
                         </h2>
                         <div class="panel-body">
