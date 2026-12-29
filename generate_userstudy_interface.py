@@ -65,9 +65,9 @@ SUBSPEC_TITLES = {
     },
     "zh": {
         "required": "需要修改的行为",
-        "preserve": "需保留的约束",
-        "relaxed": "需保留或可放宽的约束",
-        "free": "无约束",
+        "preserve": "需要维持的行为",
+        "relaxed": "需要维持或可放宽的行为",
+        "free": "无约束行为",
         "joint": "联合修复要求（需同时满足）",
     },
 }
