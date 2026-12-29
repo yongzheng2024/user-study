@@ -4,3 +4,8 @@
     <td class="spec-prop-desc">Filtered at R3; must <span class="spec-neg">not</span> be accepted by R3 or propagated to other devices.</td>
   </tr>
 </table>
+<div class="spec-notes">
+  <p><em>Each edge in the topology represents an eBGP connection, with route-maps applied on selected sessions to control the advertised routes and their attributes, and to influence route selection decisions.</em></p>
+  <p><em>All devices are configured to enable ECMP (Equal-Cost Multi-Path) routing and the multipath-relax option.</em></p>
+  <p><em>Due to time and configuration complexity, interface and BGP session details are omitted, and only the complete route-map configurations are presented.</em></p>
+</div>

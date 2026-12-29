@@ -14,6 +14,7 @@ dimming unrelated Concrete RIB rows.
 """
 import argparse
 from collections import OrderedDict
+import math
 import xml.etree.ElementTree as ET
 from html import escape
 from pathlib import Path
@@ -24,6 +25,13 @@ RIB_HEADERS = ["Prefix", "Nexthop", "Comm", "LP", "AS-Path"]
 RIB_COL_WIDTHS = [108, 54, 60, 44, 96]  # total = 362px
 # Row data is authored as [prefix, nexthop, as-path, lp, comm]; display order is [prefix, nexthop, comm, lp, as-path]
 RIB_CELL_ORDER = [0, 1, 4, 3, 2]
+VALID_TOPO_NODES = {"ISP1", "ISP2", "R1", "R2", "R3", "C1", "C2"}
+
+# Shared horizontal layout coordinates (58px balanced gaps across ISP-R1/R2, R1/R2-R3, and R3-C1/C2)
+ISP_X, ISP_W = 132, 74
+R12_X, R12_W = 264, 76
+R3_X, R3_W = 398, 76
+C_X, C_W = 532, 74
 
 
 def _rect(x, y, w, h, fill, stroke="#101843", sw=1.0, rx=0, cls=""):
@@ -61,8 +69,10 @@ def _text(x, y, content, size=11.3, weight="500", fill="#1e293b", anchor="start"
     return f'<text x="{x}" y="{y}" text-anchor="{anchor}" style="{style}">{escape(s_txt)}</text>'
 
 
-def _line(x1, y1, x2, y2, stroke="#9fb0c4", sw=2.2):
-    return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{stroke}" stroke-width="{sw}" stroke-linecap="round"/>'
+def _line(x1, y1, x2, y2, stroke="#b8c4d3", sw=2.2, cls="", attrs=""):
+    c_attr = f' class="{cls}"' if cls else ""
+    extra = f" {attrs}" if attrs else ""
+    return f'<line{c_attr}{extra} x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{stroke}" stroke-width="{sw}" stroke-linecap="round"/>'
 
 
 def _poly(pts, fill="#fbfaf5", stroke="#9aa5b4", sw=0.6):
@@ -71,7 +81,7 @@ def _poly(pts, fill="#fbfaf5", stroke="#9aa5b4", sw=0.6):
 
 
 def _sym_cell(label: str):
-    """Soft 40%-tint pale yellow cell spec for Expected RIB symbolic constraint (e.g. '__ 200 500', '≥100')."""
+    """Soft 40%-tint pale yellow cell spec for Expected RIB symbolic constraint (e.g. 'any 200 500', '≥100')."""
     return {
         "text": label,
         "fg": "#905407",
@@ -118,13 +128,21 @@ def _deleted_row(cells):
 def _draw_node(parts, x, y, w, h, name, asn, fill, stroke="#b5b697", pill=False):
     rx = 12 if pill else 6
     sw = 1.6 if pill else 1.5
-    parts.append(_rect(x, y, w, h, fill=fill, stroke=stroke, sw=sw, rx=rx))
+    parts.append(f'<g class="topo-node" data-node="{escape(name)}">')
+    parts.append(
+        f'<rect class="topo-node-halo" x="{round(x - 3.5, 2)}" y="{round(y - 3.5, 2)}" '
+        f'width="{round(w + 7, 2)}" height="{round(h + 7, 2)}" '
+        f'rx="{round(rx + 3.5, 2)}" ry="{round(rx + 3.5, 2)}" '
+        f'fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>'
+    )
+    parts.append(_rect(x, y, w, h, fill=fill, stroke=stroke, sw=sw, rx=rx, cls="topo-node-body"))
     cx = round(x + w / 2, 2)
     node_fam = "Inter, 'Segoe UI', Arial, sans-serif"
     name_style = f"font-family:{node_fam};font-size:14px;font-weight:700;fill:#203550;"
     asn_style = f"font-family:{node_fam};font-size:11.8px;font-weight:500;fill:#7e90a4;"
     parts.append(f'<text x="{cx}" y="{round(y + 15.4, 2)}" text-anchor="middle" style="{name_style}">{escape(name)}</text>')
     parts.append(f'<text x="{cx}" y="{round(y + 30.2, 2)}" text-anchor="middle" style="{asn_style}">{escape(asn)}</text>')
+    parts.append("</g>")
 
 
 def _draw_origin_tag(parts, router_name, x, y, w, prefixes):
@@ -258,8 +276,31 @@ def _draw_rib_table_dual(parts, router_name, x, y, col_widths, headers, concrete
             if only_prefixes is not None and pfx not in only_prefixes:
                 continue
             obj_attr = f' data-obj="{escape(obj_id)}"' if mode_cls == "rib-row-symbolic" else ""
+            kept_hops, added_hops, deleted_hops = [], [], []
+            for _, row in indexed_rows:
+                nh_raw = row["cells"][1]
+                nh = nh_raw["text"] if isinstance(nh_raw, dict) else str(nh_raw)
+                if nh not in VALID_TOPO_NODES:
+                    continue
+                rdiff = str(row.get("row_diff", "") or "")
+                if rdiff == "added":
+                    if nh not in added_hops:
+                        added_hops.append(nh)
+                elif rdiff == "deleted":
+                    if nh not in deleted_hops:
+                        deleted_hops.append(nh)
+                else:
+                    if nh not in kept_hops:
+                        kept_hops.append(nh)
+            hop_attrs = ""
+            if kept_hops:
+                hop_attrs += f' data-hops="{escape(",".join(kept_hops))}"'
+            if added_hops:
+                hop_attrs += f' data-added-hops="{escape(",".join(added_hops))}"'
+            if deleted_hops:
+                hop_attrs += f' data-deleted-hops="{escape(",".join(deleted_hops))}"'
             parts.append(
-                f'<g class="svg-pfx-row {mode_cls}" data-router="{escape(router_name)}" data-prefix="{escape(pfx)}"{obj_attr}>'
+                f'<g class="svg-pfx-row {mode_cls}" data-router="{escape(router_name)}" data-prefix="{escape(pfx)}"{obj_attr}{hop_attrs}>'
             )
             outline_parts = []
             for r_idx, row in indexed_rows:
@@ -295,7 +336,7 @@ def _layout_metrics(task_num: int):
     topo_gap = 20
     top_y = int(round(top_band_bottom + topo_gap))
     node_h = 38
-    bot_y = top_y + node_h + 20
+    bot_y = top_y + node_h + 34
     mid_y = (top_y + bot_y) // 2
 
     if task_num == 1:
@@ -321,26 +362,70 @@ def _layout_metrics(task_num: int):
 
 
 def _draw_core(parts, task_num, top_y, mid_y, bot_y, h=38):
-    isp_x, isp_w = 132, 74
-    r12_x, r12_w = 242, 76
-    r3_x, r3_w = 391, 76   # center = 429, equidistant between R1/R2 right (318) and C1/C2 left (540)
-    c_x, c_w = 540, 74
+    isp_x, isp_w = ISP_X, ISP_W
+    r12_x, r12_w = R12_X, R12_W
+    r3_x, r3_w = R3_X, R3_W   # center = 436, equidistant between R1/R2 right (340) and C1/C2 left (532)
+    c_x, c_w = C_X, C_W
 
     cy_top = round(top_y + h / 2.0, 2)
     cy_mid = round(mid_y + h / 2.0, 2)
     cy_bot = round(bot_y + h / 2.0, 2)
     r3_cx = round(r3_x + r3_w / 2.0, 2)
+    r12_cx = round(r12_x + r12_w / 2.0, 2)
+    r12_right = r12_x + r12_w
+    isp_right = isp_x + isp_w
+    r3_left = r3_x
+    r3_right = r3_x + r3_w
 
-    # Links (drawn behind router nodes; R1-R3-C2 and R2-R3-C1 meet at R3's exact center to form a crisp 'X')
-    parts.append(_line(isp_x + isp_w, cy_top, r12_x, cy_top))
-    parts.append(_line(isp_x + isp_w, cy_bot, r12_x, cy_bot))
-    parts.append(_line(r12_x + r12_w / 2.0, top_y + h, r12_x + r12_w / 2.0, bot_y))
-    parts.append(_line(r12_x + r12_w, cy_top, r3_cx, cy_mid))
-    parts.append(_line(r3_cx, cy_mid, c_x, cy_bot))
-    parts.append(_line(r12_x + r12_w, cy_bot, r3_cx, cy_mid))
-    parts.append(_line(r3_cx, cy_mid, c_x, cy_top))
+    # Visible intersections at R3 left/right edges for collinear 'X' links meeting at (r3_cx, cy_mid)
+    t_l = (r3_left - r12_right) / float(r3_cx - r12_right)
+    t_r = (r3_right - r3_cx) / float(c_x - r3_cx)
+    r1_r3_vy = round(cy_top + t_l * (cy_mid - cy_top), 2)
+    r2_r3_vy = round(cy_bot + t_l * (cy_mid - cy_bot), 2)
+    r3_c1_vy = round(cy_mid + t_r * (cy_top - cy_mid), 2)
+    r3_c2_vy = round(cy_mid + t_r * (cy_bot - cy_mid), 2)
 
-    # Routers (SpecLoom-Task-Layout palette: ISP mint, Core R ivory pill, Customer warm peach)
+    edges = [
+        # (node_a, node_b, full_line_pts, visible_seg_pts, compact_arrow)
+        ("ISP1", "R1", (isp_right, cy_top, r12_x, cy_top), (isp_right, cy_top, r12_x, cy_top), False),
+        ("ISP2", "R2", (isp_right, cy_bot, r12_x, cy_bot), (isp_right, cy_bot, r12_x, cy_bot), False),
+        ("R1", "R2", (r12_cx, top_y + h, r12_cx, bot_y), (r12_cx, top_y + h, r12_cx, bot_y), True),
+        ("R1", "R3", (r12_right, cy_top, r3_cx, cy_mid), (r12_right, cy_top, r3_left, r1_r3_vy), False),
+        ("R2", "R3", (r12_right, cy_bot, r3_cx, cy_mid), (r12_right, cy_bot, r3_left, r2_r3_vy), False),
+        ("R3", "C1", (r3_cx, cy_mid, c_x, cy_top), (r3_right, r3_c1_vy, c_x, cy_top), False),
+        ("R3", "C2", (r3_cx, cy_mid, c_x, cy_bot), (r3_right, r3_c2_vy, c_x, cy_bot), False),
+    ]
+
+    # Links layer (drawn behind router nodes; 'X' diagonals meet cleanly behind R3's center)
+    parts.append('<g class="topo-links-layer">')
+    for a, b, (lx1, ly1, lx2, ly2), _, _ in edges:
+        edge_key = f"{a}:{b}"
+        parts.append(_line(lx1, ly1, lx2, ly2, stroke="#b8c4d3", sw=2.2, cls="topo-link-base", attrs=f'data-edge="{edge_key}"'))
+
+    for a, b, (lx1, ly1, lx2, ly2), (vx1, vy1, vx2, vy2), compact in edges:
+        edge_key = f"{a}:{b}"
+        midx = round((vx1 + vx2) / 2.0, 2)
+        midy = round((vy1 + vy2) / 2.0, 2)
+        arrow_d = "M-4.2 -4.9 4.2 0 -4.2 4.9" if compact else "M-4.6 -5.3 4.6 0 -4.6 5.3"
+        arrow_sw = "2.65" if compact else "2.75"
+        for u, v, dx, dy in (
+            (a, b, vx2 - vx1, vy2 - vy1),
+            (b, a, vx1 - vx2, vy1 - vy2),
+        ):
+            ang = round(math.degrees(math.atan2(dy, dx)), 2)
+            parts.append(
+                f'<g class="topo-link-dir" data-dir="{u}:{v}" data-edge="{edge_key}">'
+                f'<line class="topo-link-active" x1="{lx1}" y1="{ly1}" x2="{lx2}" y2="{ly2}" '
+                f'stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/>'
+                f'<path class="topo-link-arrow" d="{arrow_d}" fill="none" stroke="#2763ca" '
+                f'stroke-width="{arrow_sw}" stroke-linejoin="round" stroke-linecap="round" '
+                f'transform="translate({midx},{midy}) rotate({ang})"/>'
+                f"</g>"
+            )
+    parts.append("</g>")
+
+    # Routers layer (SpecLoom-Task-Layout palette: ISP mint, Core R ivory pill, Customer warm peach)
+    parts.append('<g class="topo-nodes-layer">')
     _draw_node(parts, isp_x, top_y, isp_w, h, "ISP1", "AS 400", "#d9f1e5", stroke="#61b892", pill=False)
     _draw_node(parts, isp_x, bot_y, isp_w, h, "ISP2", "AS 500", "#d9f1e5", stroke="#61b892", pill=False)
     _draw_node(parts, r12_x, top_y, r12_w, h, "R1", "AS 100", "#f7f6eb", stroke="#b5b697", pill=True)
@@ -348,13 +433,14 @@ def _draw_core(parts, task_num, top_y, mid_y, bot_y, h=38):
     _draw_node(parts, r3_x, mid_y, r3_w, h, "R3", "AS 300", "#f7f6eb", stroke="#b5b697", pill=True)
     _draw_node(parts, c_x, top_y, c_w, h, "C1", "AS 600", "#ffecd0", stroke="#e5a463", pill=False)
     _draw_node(parts, c_x, bot_y, c_w, h, "C2", "AS 700", "#ffecd0", stroke="#e5a463", pill=False)
+    parts.append("</g>")
 
     if task_num == 1:
         _draw_origin_tag(parts, "ISP1", 8, top_y + 3, 115, ["192.0.2.0/24", "198.51.100.0/24"])
         _draw_origin_tag(parts, "ISP2", 8, bot_y - 4, 115, ["192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24"])
     else:
-        _draw_origin_tag(parts, "C1", 623, top_y + 11, 125, ["192.168.128.0/24"])
-        _draw_origin_tag(parts, "C2", 623, bot_y + 3, 125, ["192.168.128.0/24", "192.168.129.0/24"])
+        _draw_origin_tag(parts, "C1", 615, top_y + 11, 125, ["192.168.128.0/24"])
+        _draw_origin_tag(parts, "C2", 615, bot_y + 3, 125, ["192.168.128.0/24", "192.168.129.0/24"])
 
 
 def _rib_data_for_task(task_num: int, symbolic: bool):
@@ -383,7 +469,7 @@ def _rib_data_for_task(task_num: int, symbolic: bool):
         else:
             r3_bot = [
                 _added_row(["203.0.113.0/24", "R1", "100 200 500", "100", "500:200"]),
-                {"cells": ["203.0.113.0/24", "R2", sc("__ 200 500"), "100", "500:200"]},
+                {"cells": ["203.0.113.0/24", "R2", sc("any 200 500"), "100", "500:200"]},
             ]
     else:
         if not symbolic:
@@ -442,7 +528,7 @@ def _object_rib_overrides(task_num: int):
             "r3_bot": {
                 "203.0.113.0/24": [
                     _added_row(["203.0.113.0/24", "R1", "100 200 500", "100", "500:200"]),
-                    {"cells": ["203.0.113.0/24", "R2", sc("__ 200 500"), "100", an()]},
+                    {"cells": ["203.0.113.0/24", "R2", sc("any 200 500"), "100", an()]},
                 ],
             },
         },
@@ -493,12 +579,14 @@ def _draw_all_ribs_dual(parts, task_num: int, m: dict):
     r3_top_bot = m["r3_top_bottom"]
     bot_top = m["bot_band_top"]
     nh = m["node_h"]
+    r12_cx = R12_X + R12_W // 2
+    r3_cx = R3_X + R3_W // 2
 
     # 1. R1 RIB (Top-Left, header aligned with R3 top)
     _draw_rib_table_dual(
         parts, router_name="R1", x=8, y=m["r1_y"], col_widths=RIB_COL_WIDTHS, headers=RIB_HEADERS,
         concrete_rows=c_r1, symbolic_rows=s_r1,
-        pointer=[(272, r1_bot), (288, r1_bot), (280, m["top_y"] - 2.0)],
+        pointer=[(r12_cx - 8, r1_bot), (r12_cx + 8, r1_bot), (r12_cx, m["top_y"] - 2.0)],
         show_header=True,
         object_groups=_build_object_groups(task_num, "r1", c_r1),
     )
@@ -507,7 +595,7 @@ def _draw_all_ribs_dual(parts, task_num: int, m: dict):
     _draw_rib_table_dual(
         parts, router_name="R3", x=386, y=m["r3_top_y"], col_widths=RIB_COL_WIDTHS, headers=RIB_HEADERS,
         concrete_rows=c_r3_top, symbolic_rows=s_r3_top,
-        pointer=[(421, r3_top_bot), (437, r3_top_bot), (429, m["mid_y"] - 2.0)],
+        pointer=[(r3_cx - 8, r3_top_bot), (r3_cx + 8, r3_top_bot), (r3_cx, m["mid_y"] - 2.0)],
         show_header=True,
         object_groups=_build_object_groups(task_num, "r3_top", c_r3_top),
     )
@@ -516,7 +604,7 @@ def _draw_all_ribs_dual(parts, task_num: int, m: dict):
     _draw_rib_table_dual(
         parts, router_name="R2", x=8, y=bot_top, col_widths=RIB_COL_WIDTHS, headers=RIB_HEADERS,
         concrete_rows=c_r2, symbolic_rows=s_r2,
-        pointer=[(272, bot_top), (288, bot_top), (280, m["bot_y"] + nh + 2.0)],
+        pointer=[(r12_cx - 8, bot_top), (r12_cx + 8, bot_top), (r12_cx, m["bot_y"] + nh + 2.0)],
         show_header=False,
         object_groups=_build_object_groups(task_num, "r2", c_r2),
     )
@@ -526,7 +614,7 @@ def _draw_all_ribs_dual(parts, task_num: int, m: dict):
         _draw_rib_table_dual(
             parts, router_name="R3", x=386, y=bot_top, col_widths=RIB_COL_WIDTHS, headers=RIB_HEADERS,
             concrete_rows=c_r3_bot, symbolic_rows=s_r3_bot,
-            pointer=[(421, bot_top), (437, bot_top), (429, m["mid_y"] + nh + 2.0)],
+            pointer=[(r3_cx - 8, bot_top), (r3_cx + 8, bot_top), (r3_cx, m["mid_y"] + nh + 2.0)],
             show_header=False,
             object_groups=_build_object_groups(task_num, "r3_bot", c_r3_bot),
         )
@@ -541,6 +629,7 @@ def build_full_svg(task_num: int) -> str:
         ".rib-row-symbolic{display:none;}"
         ".rib-row-concrete.rib-sym-hidden{display:none;}"
         ".rib-row-symbolic.rib-sym-active{display:inline;}"
+        ".topo-link-dir{display:none;}"
         "</style>",
         _rect(0, 0, w, h, fill="#ffffff", stroke="none", sw=0),
     ]
@@ -551,12 +640,13 @@ def build_full_svg(task_num: int) -> str:
 
 
 def build_mini_svg(task_num: int) -> str:
-    w, h = 756, 114
+    w, h = 756, 122
     parts = [
         f'<svg class="topo-svg-mini" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">',
+        "<style>.topo-link-dir{display:none;}</style>",
         _rect(0, 0, w, h, fill="#ffffff", stroke="none", sw=0),
     ]
-    _draw_core(parts, task_num, top_y=8, mid_y=38, bot_y=68, h=38)
+    _draw_core(parts, task_num, top_y=6, mid_y=41, bot_y=76, h=38)
     parts.append("</svg>")
     return "\n".join(parts)
 

@@ -2,36 +2,31 @@
 
 option1: [yes]
 ```diff
-  @@ R3 Configuration 6,6 @@
-  ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
-+ ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 10 permit 192.168.129.0/24 ge 24
-```
-
-option2: [no]
-```diff
-  @@ R3 Configuration 6,6 @@
-  ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
-+ ip prefix-list [private_ips_c2](r3:prefix_list:private_ips_c2@R3_IN_FROM_C2) seq 5 permit 192.168.129.0/24 ge 24
-<br>
-  @@ R3 Configuration 29,30 @@
-  route-map [R3_IN_FROM_C2](r3:route_map:R3_IN_FROM_C2) deny 10
--   match ip address prefix-list [private_ips](r3:prefix_list:private_ips@R3_IN_FROM_C2)
-+   match ip address prefix-list [private_ips_c2](r3:prefix_list:private_ips_c2@R3_IN_FROM_C2)
-```
-
-option3: [no]
-```diff
-  @@ R3 Configuration 6,6 @@
-- ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.128.0/24 ge 24
-+ ip prefix-list [private_ips](r3:prefix_list:private_ips) seq 5 permit 192.168.129.0/24 ge 24
-+ ip prefix-list shared_private seq 5 permit 192.168.128.0/24 ge 24
+  @@ R3 Configuration 7,7 @@
++ ip prefix-list private_ips_c2 seq  5 permit 192.168.128.0/24 ge 24
++ ip prefix-list private_ips_c2 seq 10 permit 192.168.129.0/24 ge 24
++ !
 <br>
   @@ R3 Configuration 29,32 @@
-  route-map [R3_IN_FROM_C2](r3:route_map:R3_IN_FROM_C2) deny 10
-    match ip address prefix-list [private_ips](r3:prefix_list:private_ips@R3_IN_FROM_C2)
+  route-map R3_IN_FROM_C2 deny 10
+-   match ip address prefix-list private_ips
++   match ip address prefix-list private_ips_c2
   !
-+ route-map [R3_IN_FROM_C2](r3:route_map:R3_IN_FROM_C2) deny 20
-+   match ip address prefix-list shared_private
-+ !
-  route-map [R3_IN_FROM_C2](r3:route_map:R3_IN_FROM_C2) permit 100
+  route-map R3_IN_FROM_C2 permit 100
+```
+
+option2: [yes]
+```diff
+  @@ R3 Configuration 29,32 @@
+  route-map R3_IN_FROM_C2 deny 10
+-   match ip address prefix-list private_ips
+- !
+- route-map R3_IN_FROM_C2 permit 100
+```
+
+option3: [yes]
+```diff
+  @@ R3 Configuration 6,7 @@
+  ip prefix-list private_ips seq  5 permit 192.168.128.0/24 ge 24
++ ip prefix-list private_ips seq 10 permit 192.168.129.0/24 ge 24
 ```

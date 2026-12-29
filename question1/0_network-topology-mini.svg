@@ -1,51 +1,91 @@
-<svg class="topo-svg-mini" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 114">
-<rect x="0" y="0" width="756" height="114" fill="#ffffff" stroke="none" stroke-width="0"/>
-<line x1="206" y1="27.0" x2="242" y2="27.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="206" y1="87.0" x2="242" y2="87.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="280.0" y1="46" x2="280.0" y2="68" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="318" y1="27.0" x2="429.0" y2="57.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="429.0" y1="57.0" x2="540" y2="87.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="318" y1="87.0" x2="429.0" y2="57.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="429.0" y1="57.0" x2="540" y2="27.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<rect x="132" y="8" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
-<text x="169.0" y="23.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP1</text>
-<text x="169.0" y="38.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 400</text>
-<rect x="132" y="68" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
-<text x="169.0" y="83.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP2</text>
-<text x="169.0" y="98.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 500</text>
-<rect x="242" y="8" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
-<text x="280.0" y="23.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R1</text>
-<text x="280.0" y="38.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 100</text>
-<rect x="242" y="68" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
-<text x="280.0" y="83.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R2</text>
-<text x="280.0" y="98.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 200</text>
-<rect x="391" y="38" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
-<text x="429.0" y="53.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R3</text>
-<text x="429.0" y="68.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 300</text>
-<rect x="540" y="8" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
-<text x="577.0" y="23.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C1</text>
-<text x="577.0" y="38.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 600</text>
-<rect x="540" y="68" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
-<text x="577.0" y="83.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C2</text>
-<text x="577.0" y="98.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 700</text>
+<svg class="topo-svg-mini" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 122">
+<style>.topo-link-dir{display:none;}</style>
+<rect x="0" y="0" width="756" height="122" fill="#ffffff" stroke="none" stroke-width="0"/>
+<g class="topo-links-layer">
+<line class="topo-link-base" data-edge="ISP1:R1" x1="206" y1="25.0" x2="264" y2="25.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="ISP2:R2" x1="206" y1="95.0" x2="264" y2="95.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R1:R2" x1="302.0" y1="44" x2="302.0" y2="76" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R1:R3" x1="340" y1="25.0" x2="436.0" y2="60.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R2:R3" x1="340" y1="95.0" x2="436.0" y2="60.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R3:C1" x1="436.0" y1="60.0" x2="532" y2="25.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R3:C2" x1="436.0" y1="60.0" x2="532" y2="95.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<g class="topo-link-dir" data-dir="ISP1:R1" data-edge="ISP1:R1"><line class="topo-link-active" x1="206" y1="25.0" x2="264" y2="25.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(235.0,25.0) rotate(0.0)"/></g>
+<g class="topo-link-dir" data-dir="R1:ISP1" data-edge="ISP1:R1"><line class="topo-link-active" x1="206" y1="25.0" x2="264" y2="25.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(235.0,25.0) rotate(180.0)"/></g>
+<g class="topo-link-dir" data-dir="ISP2:R2" data-edge="ISP2:R2"><line class="topo-link-active" x1="206" y1="95.0" x2="264" y2="95.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(235.0,95.0) rotate(0.0)"/></g>
+<g class="topo-link-dir" data-dir="R2:ISP2" data-edge="ISP2:R2"><line class="topo-link-active" x1="206" y1="95.0" x2="264" y2="95.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(235.0,95.0) rotate(180.0)"/></g>
+<g class="topo-link-dir" data-dir="R1:R2" data-edge="R1:R2"><line class="topo-link-active" x1="302.0" y1="44" x2="302.0" y2="76" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.2 -4.9 4.2 0 -4.2 4.9" fill="none" stroke="#2763ca" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" transform="translate(302.0,60.0) rotate(90.0)"/></g>
+<g class="topo-link-dir" data-dir="R2:R1" data-edge="R1:R2"><line class="topo-link-active" x1="302.0" y1="44" x2="302.0" y2="76" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.2 -4.9 4.2 0 -4.2 4.9" fill="none" stroke="#2763ca" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" transform="translate(302.0,60.0) rotate(-90.0)"/></g>
+<g class="topo-link-dir" data-dir="R1:R3" data-edge="R1:R3"><line class="topo-link-active" x1="340" y1="25.0" x2="436.0" y2="60.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(369.0,35.58) rotate(20.03)"/></g>
+<g class="topo-link-dir" data-dir="R3:R1" data-edge="R1:R3"><line class="topo-link-active" x1="340" y1="25.0" x2="436.0" y2="60.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(369.0,35.58) rotate(-159.97)"/></g>
+<g class="topo-link-dir" data-dir="R2:R3" data-edge="R2:R3"><line class="topo-link-active" x1="340" y1="95.0" x2="436.0" y2="60.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(369.0,84.42) rotate(-20.03)"/></g>
+<g class="topo-link-dir" data-dir="R3:R2" data-edge="R2:R3"><line class="topo-link-active" x1="340" y1="95.0" x2="436.0" y2="60.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(369.0,84.42) rotate(159.97)"/></g>
+<g class="topo-link-dir" data-dir="R3:C1" data-edge="R3:C1"><line class="topo-link-active" x1="436.0" y1="60.0" x2="532" y2="25.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(503.0,35.58) rotate(-20.03)"/></g>
+<g class="topo-link-dir" data-dir="C1:R3" data-edge="R3:C1"><line class="topo-link-active" x1="436.0" y1="60.0" x2="532" y2="25.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(503.0,35.58) rotate(159.97)"/></g>
+<g class="topo-link-dir" data-dir="R3:C2" data-edge="R3:C2"><line class="topo-link-active" x1="436.0" y1="60.0" x2="532" y2="95.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(503.0,84.42) rotate(20.03)"/></g>
+<g class="topo-link-dir" data-dir="C2:R3" data-edge="R3:C2"><line class="topo-link-active" x1="436.0" y1="60.0" x2="532" y2="95.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(503.0,84.42) rotate(-159.97)"/></g>
+</g>
+<g class="topo-nodes-layer">
+<g class="topo-node" data-node="ISP1">
+<rect class="topo-node-halo" x="128.5" y="2.5" width="81" height="45" rx="9.5" ry="9.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="132" y="6" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
+<text x="169.0" y="21.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP1</text>
+<text x="169.0" y="36.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 400</text>
+</g>
+<g class="topo-node" data-node="ISP2">
+<rect class="topo-node-halo" x="128.5" y="72.5" width="81" height="45" rx="9.5" ry="9.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="132" y="76" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
+<text x="169.0" y="91.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP2</text>
+<text x="169.0" y="106.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 500</text>
+</g>
+<g class="topo-node" data-node="R1">
+<rect class="topo-node-halo" x="260.5" y="2.5" width="83" height="45" rx="15.5" ry="15.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="264" y="6" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="302.0" y="21.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R1</text>
+<text x="302.0" y="36.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 100</text>
+</g>
+<g class="topo-node" data-node="R2">
+<rect class="topo-node-halo" x="260.5" y="72.5" width="83" height="45" rx="15.5" ry="15.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="264" y="76" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="302.0" y="91.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R2</text>
+<text x="302.0" y="106.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 200</text>
+</g>
+<g class="topo-node" data-node="R3">
+<rect class="topo-node-halo" x="394.5" y="37.5" width="83" height="45" rx="15.5" ry="15.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="398" y="41" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="436.0" y="56.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R3</text>
+<text x="436.0" y="71.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 300</text>
+</g>
+<g class="topo-node" data-node="C1">
+<rect class="topo-node-halo" x="528.5" y="2.5" width="81" height="45" rx="9.5" ry="9.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="532" y="6" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
+<text x="569.0" y="21.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C1</text>
+<text x="569.0" y="36.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 600</text>
+</g>
+<g class="topo-node" data-node="C2">
+<rect class="topo-node-halo" x="528.5" y="72.5" width="81" height="45" rx="9.5" ry="9.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="532" y="76" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
+<text x="569.0" y="91.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C2</text>
+<text x="569.0" y="106.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 700</text>
+</g>
+</g>
 <g class="svg-pfx-row rib-origin-row" data-router="ISP1" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="8" y="11.0" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="22.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="8" y="9.0" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="20.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.0.2.0/24</text>
 </g>
 <g class="svg-pfx-row rib-origin-row" data-router="ISP1" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="8" y="26.8" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="38.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="8" y="24.8" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="36.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">198.51.100.0/24</text>
 </g>
 <g class="svg-pfx-row rib-origin-row" data-router="ISP2" data-prefix="192.0.2.0/24">
-<rect class="rib-cell-bg" x="8" y="64.0" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="75.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.0.2.0/24</text>
+<rect class="rib-cell-bg" x="8" y="72.0" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="83.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.0.2.0/24</text>
 </g>
 <g class="svg-pfx-row rib-origin-row" data-router="ISP2" data-prefix="198.51.100.0/24">
-<rect class="rib-cell-bg" x="8" y="79.8" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="91.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">198.51.100.0/24</text>
+<rect class="rib-cell-bg" x="8" y="87.8" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="99.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">198.51.100.0/24</text>
 </g>
 <g class="svg-pfx-row rib-origin-row" data-router="ISP2" data-prefix="203.0.113.0/24">
-<rect class="rib-cell-bg" x="8" y="95.6" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="13" y="107.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">203.0.113.0/24</text>
+<rect class="rib-cell-bg" x="8" y="103.6" width="115" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="13" y="115.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">203.0.113.0/24</text>
 </g>
 </svg>

@@ -40,29 +40,129 @@ def highlight_translation_text(text: str, is_output: bool = True) -> str:
 
 
 REPAIR_ICON_HTML = (
-    '<span class="rule-role-icon repair">'
-    '<svg class="repair-wrench-svg" viewBox="0 0 24 24" aria-hidden="true">'
-    '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'
-    "</svg>"
-    '<span class="copy-only-glyph">\U0001f6e0</span>'
-    "</span>"
+    '<span class="rule-role-icon repair" aria-hidden="true">'
+    '<svg viewBox="0.31 -0.31 24 24">'
+    '<path d="M13 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8"/>'
+    '<path d="M18 3a2.12 2.12 0 0 1 3 3l-9 9-4 1 1-4z"/></svg></span>'
 )
-PROTECT_ICON_HTML = '<span class="rule-role-icon protect">\u2713</span>'
+PROTECT_ICON_HTML = (
+    '<svg class="rule-role-icon protect" viewBox="0 0 24 24" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7L16 9.4"/></svg>'
+)
+FREE_ICON_HTML = (
+    '<svg class="rule-role-icon" viewBox="0 0 24 24" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>'
+)
 
 
-def _rule_constraint_signature(rule: dict, lang: str, show_in_out_header: bool):
-    role = rule.get("role", "protect")
-    if show_in_out_header:
-        out_key = "outZh" if lang == "zh" else "outEn"
-        in_lang_key = "inZh" if lang == "zh" else "inEn"
-        return (
-            role,
-            rule.get("objectLabel") or "",
-            tuple(
-                (p.get(in_lang_key, p.get("in", "")) or "", p.get(out_key, p.get("out", "")) or "")
-                for p in (rule.get("pairs") or [])
-            ),
+def format_unconstrained(lang):
+    if lang == "zh":
+        title = "无约束"
+        description = "该对象的行为不影响网络是否满足规约。"
+    else:
+        title = "Unconstrained"
+        description = "This object's behavior does not affect<br>the satisfaction of the network specification."
+    return (
+        '<div class="subspec-free">'
+        f'<div class="diff-heading">{FREE_ICON_HTML}{title}</div>'
+        f'<p>{description}</p></div>'
+    )
+
+
+ROUTE_FIELDS = ("Comm", "LP", "ASLen")
+FIELD_LABELS = {"ASLen": "AS-Path Len"}
+
+
+def constraint_change(old, new):
+    """Classify the concrete values, wildcards and LP bounds used by these tasks."""
+    if old == new:
+        return "unchanged"
+    if new == "any" or (isinstance(new, str) and new.startswith("≥") and old >= int(new[1:])):
+        return "relaxed"
+    return "changed"
+
+
+def format_constraint(field, old, new, change):
+    label = "" if field == "Match" else FIELD_LABELS.get(field, field) + " = "
+    if change == "unchanged":
+        return label + html_escape(str(new))
+    return (
+        f'{label}<span class="diff-{change}"><span class="diff-old">{html_escape(str(old))}</span>'
+        f' <span class="diff-new">-&gt; {html_escape(str(new))}</span></span>'
+    )
+
+
+def route_inputs(values, fields):
+    return "<br>".join(f"{FIELD_LABELS.get(k, k)} = {html_escape(str(values[k]))}" for k in fields)
+
+
+def format_object_table(kind, rules, lang):
+    """Split each rule by output constraint. A prefix may appear in both sections."""
+    zh = lang == "zh"
+    headers = {
+        "route_map": ("前缀", "输入路由", "输出路由") if zh else ("Prefix", "Input Route", "Output Route"),
+        "prefix_list": ("前缀", "匹配结果") if zh else ("Prefix", "Match Result"),
+        "community_list": ("前缀", "输入 Community", "匹配结果") if zh else ("Prefix", "Input Community", "Match Result"),
+    }[kind]
+    sections = []
+    for required in (True, False):
+        rows = []
+        has_relaxed = False
+        for rule in rules:
+            original, current = rule["original"], rule["current"]
+            # A rejected route has only an action. MED remains in the full input
+            # and formula, as in the original study's compact route view.
+            fields = [k for k in ("Action", *ROUTE_FIELDS, "Match") if k in current]
+            # A constrained output attribute already implies acceptance.
+            if (
+                kind == "route_map"
+                and original.get("Action") == current.get("Action") == "permit"
+                and any(current.get(k, "any") != "any" for k in ROUTE_FIELDS)
+            ):
+                fields.remove("Action")
+            changes = {k: constraint_change(original[k], current[k]) for k in fields}
+            visible = [k for k in fields if (changes[k] == "changed") == required]
+            if not visible:
+                continue
+            if any(changes[k] == "relaxed" for k in visible):
+                has_relaxed = True
+            prefixes = "<br>".join(html_escape(p) for p in rule["prefixes"])
+            cells = [f'<td>{prefixes}</td>']
+            inputs = rule["input"]
+            if kind == "route_map":
+                keys = [k for k in ROUTE_FIELDS if k in visible]
+                if changes.get("Action") == "changed" or not keys:
+                    keys = ROUTE_FIELDS
+                full = route_inputs(inputs, (*ROUTE_FIELDS, "MED")).replace("<br>", ", ")
+                title = ("完整输入路由" if zh else "Full input route") + " · " + full
+                cells.append(f'<td title="{title}">{route_inputs(inputs, keys)}</td>')
+            elif kind == "community_list":
+                cells.append(f'<td>{html_escape(inputs["Comm"])}</td>')
+            output = "<br>".join(format_constraint(k, original[k], current[k], changes[k]) for k in visible)
+            cells.append(f'<td>{output}</td>')
+            rows.append(f'<tr>{"".join(cells)}</tr>')
+        if not rows:
+            continue
+        if required:
+            role, icon = "required", REPAIR_ICON_HTML
+            title = "所需更改" if zh else "Required Changes"
+        else:
+            role, icon = "preserve", PROTECT_ICON_HTML
+            if has_relaxed:
+                title = "保持或放宽的约束" if zh else "Preserved or Relaxed Constraints"
+            else:
+                title = "保持的约束" if zh else "Preserved Constraints"
+        columns = "".join(f'<th scope="col">{label}</th>' for label in headers)
+        sections.append(
+            f'<tbody class="diff-{role}">'
+            f'<tr><th class="diff-heading" colspan="{len(headers)}" scope="rowgroup">{icon}{title}</th></tr>'
+            f'<tr>{columns}</tr>{"".join(rows)}</tbody>'
         )
+    return f'<table class="subspec-diff">{"".join(sections)}</table>'
+
+
+def _rule_constraint_signature(rule: dict, lang: str):
+    role = rule.get("role", "protect")
     return (
         role,
         rule.get("objectLabel") or "",
@@ -70,22 +170,9 @@ def _rule_constraint_signature(rule: dict, lang: str, show_in_out_header: bool):
     )
 
 
-def format_rules_table(
-    rules: list,
-    lang: str,
-    filter_prefix: str = None,
-    show_in_out_header: bool = False,
-) -> str:
-    """Render clean structured (prefix | inRoute | -> | outRoute or Prefix -> Constraints) HTML table."""
-    selected = []
-    for r in (rules or []):
-        pfxs = r.get("prefixes") or []
-        if filter_prefix is not None:
-            if filter_prefix in pfxs:
-                selected.append({**r, "prefixes": [filter_prefix]})
-        else:
-            selected.append(r)
-
+def format_rules_table(rules: list, lang: str) -> str:
+    """Render legacy joint constraints, which can couple multiple objects."""
+    selected = rules or []
     selected = sorted(
         selected,
         key=lambda r: 0 if r.get("role", "protect") == "repair" else 1,
@@ -97,7 +184,7 @@ def format_rules_table(
     merged_rules = []
     for r in selected:
         role = r.get("role", "protect")
-        sig = _rule_constraint_signature(r, lang, show_in_out_header)
+        sig = _rule_constraint_signature(r, lang)
         tagged_pfxs = [(role, p) for p in (r.get("prefixes") or [])]
         if merged_rules and merged_rules[-1]["_sig"] == sig:
             merged_rules[-1]["_tagged_pfxs"].extend(tagged_pfxs)
@@ -120,109 +207,6 @@ def format_rules_table(
         if lang == "zh"
         else "If you modify this object, must also preserve:"
     )
-
-    if show_in_out_header and merged_rules:
-        rows_html = [
-            '<tr class="subspec-inout-hdr">'
-            '<td class="subspec-pfx">prefix</td>'
-            '<td class="subspec-in">inRoute</td>'
-            '<td class="subspec-inout-arrow-hdr"></td>'
-            '<td class="subspec-req">outRoute</td>'
-            "</tr>"
-        ]
-        out_key = "outZh" if lang == "zh" else "outEn"
-        in_lang_key = "inZh" if lang == "zh" else "inEn"
-        inserted_repair_header = False
-        inserted_preserve_header = False
-        for idx, rule in enumerate(merged_rules):
-            roles = rule["_roles"]
-            just_inserted_header = False
-            if has_repair and "repair" in roles and not inserted_repair_header:
-                rows_html.append(
-                    '<tr class="subspec-repair-row">'
-                    f'<td colspan="4" class="subspec-repair-note">{repair_note}</td>'
-                    "</tr>"
-                )
-                inserted_repair_header = True
-                just_inserted_header = True
-            elif has_repair and has_protect and "repair" not in roles and not inserted_preserve_header:
-                rows_html.append(
-                    '<tr class="subspec-preserve-row">'
-                    f'<td colspan="4" class="subspec-preserve-note">{preserve_note}</td>'
-                    "</tr>"
-                )
-                inserted_preserve_header = True
-                just_inserted_header = True
-
-            pfx_items = [
-                f"{REPAIR_ICON_HTML if r_role == 'repair' else PROTECT_ICON_HTML}{html_escape(p)}"
-                for r_role, p in rule["_tagged_pfxs"]
-            ]
-            pairs = rule.get("pairs") or []
-
-            first_in_idx = 0
-            for p_idx, pair in enumerate(pairs):
-                raw_in = pair.get(in_lang_key, pair.get("in", ""))
-                if raw_in:
-                    first_in_idx = p_idx
-                    break
-
-            total_subrows = max(len(pairs), first_in_idx + len(pfx_items), 1)
-            out_texts = [
-                (pairs[s].get(out_key, pairs[s].get("out", "")) or "") if s < len(pairs) else ""
-                for s in range(total_subrows)
-            ]
-            span_single_out = (
-                total_subrows > 1
-                and bool(out_texts[0])
-                and all(not t for t in out_texts[1:])
-            )
-
-            for s_idx in range(total_subrows):
-                pfx_idx = s_idx - first_in_idx
-                pfx_cell = pfx_items[pfx_idx] if 0 <= pfx_idx < len(pfx_items) else ""
-
-                raw_in = ""
-                if s_idx < len(pairs):
-                    pair = pairs[s_idx]
-                    raw_in = pair.get(in_lang_key, pair.get("in", "")) or ""
-                raw_out = out_texts[s_idx]
-
-                in_cell = highlight_translation_text(raw_in, is_output=False) if raw_in else ""
-                out_cell = highlight_translation_text(raw_out, is_output=True) if raw_out else ""
-
-                sub_classes = ["subspec-subrow"]
-                if s_idx == 0:
-                    sub_classes.append("subspec-rule-start")
-                    if idx > 0 and not just_inserted_header:
-                        sub_classes.append("subspec-row-sep")
-                if s_idx == total_subrows - 1:
-                    sub_classes.append("subspec-rule-end")
-
-                cls_attr = f' class="{" ".join(sub_classes)}"'
-                arrow_td = (
-                    f'<td class="subspec-inout-arrow" rowspan="{total_subrows}">&rarr;</td>'
-                    if s_idx == 0
-                    else ""
-                )
-                if span_single_out:
-                    out_td = (
-                        f'<td class="subspec-req subspec-req-centered" rowspan="{total_subrows}">{out_cell}</td>'
-                        if s_idx == 0
-                        else ""
-                    )
-                else:
-                    out_td = f'<td class="subspec-req">{out_cell}</td>'
-
-                rows_html.append(
-                    f"<tr{cls_attr}>"
-                    f'<td class="subspec-pfx">{pfx_cell}</td>'
-                    f'<td class="subspec-in">{in_cell}</td>'
-                    f"{arrow_td}"
-                    f"{out_td}"
-                    "</tr>"
-                )
-        return f'<table class="subspec-table inout-3col">{"".join(rows_html)}</table>'
 
     rows_html = []
     inserted_repair_header = False
@@ -280,7 +264,6 @@ def prebuild_object_views(oid: str, meta: dict, raw_sub: dict, islands_by_id: di
     isl_info = islands_by_id.get(island_id) or {}
     has_viol = bool(isl_info.get("repairPrefixes"))
     is_ref_site = bool(meta.get("isReferenceSite", False))
-    show_in_out = bool(meta.get("showInOutHeader", False))
 
     repairs = meta.get("repairs") or []
     protects = meta.get("protects") or []
@@ -326,28 +309,17 @@ def prebuild_object_views(oid: str, meta: dict, raw_sub: dict, islands_by_id: di
         light_pec_color = c if c in VIOLATED_PEC_PALETTE else "blue"
 
     if is_free:
-        full_en = "Unconstrained — does not affect any specified prefixes (cannot repair violations)"
-        full_zh = "无约束 — 不影响任何规约前缀（无法修复违例）"
+        full_en = format_unconstrained("en")
+        full_zh = format_unconstrained("zh")
         full_fm = meta.get("formula", "true")
     elif is_empty:
-        full_en = "Cannot repair violated prefix(es) alone"
-        full_zh = "无法单独修复违规前缀"
+        full_en = "No feasible behavior satisfies these constraints."
+        full_zh = "不存在满足这些约束的行为。"
         full_fm = "empty"
-    elif not repairs and protects:
-        tbl_en = format_rules_table(rules, "en", show_in_out_header=show_in_out)
-        tbl_zh = format_rules_table(rules, "zh", show_in_out_header=show_in_out)
-        if is_ref_site:
-            note_en = '<div class="subspec-note-line">Modifying only this reference cannot repair violated prefix(es); must preserve:</div>'
-            note_zh = '<div class="subspec-note-line">仅修改该引用处无法修复违规前缀；需保持：</div>'
-        else:
-            note_en = '<div class="subspec-note-line">Cannot repair violated prefix(es) alone; must preserve:</div>'
-            note_zh = '<div class="subspec-note-line">无法单独修复违规前缀；需保持：</div>'
-        full_en = note_en + tbl_en
-        full_zh = note_zh + tbl_zh
-        full_fm = meta.get("formula", "true")
     else:
-        full_en = format_rules_table(rules, "en", show_in_out_header=show_in_out)
-        full_zh = format_rules_table(rules, "zh", show_in_out_header=show_in_out)
+        kind = oid.split(":")[1]
+        full_en = format_object_table(kind, rules, "en")
+        full_zh = format_object_table(kind, rules, "zh")
         full_fm = meta.get("formula", "empty")
 
     return {
@@ -367,6 +339,9 @@ def prebuild_object_views(oid: str, meta: dict, raw_sub: dict, islands_by_id: di
         "protects": protects,
         "symbolicRibTargets": meta.get("symbolicRibTargets") or [],
         "linkedRibTargets": meta.get("linkedRibTargets") or [],
+        "originalRibTargets": meta.get("originalRibTargets") or [],
+        "specLinks": meta.get("specLinks") or [],
+        "origLinks": meta.get("origLinks") or [],
         "full": {"en": full_en, "zh": full_zh, "formula": full_fm},
     }
 
@@ -481,6 +456,56 @@ def compute_router_def_lines(router_lower: str, content: str) -> dict:
     }
 
 
+def _route_map_to_link(rm_name: str):
+    m_in = re.match(r"^(R\d+)_IN_FROM_([A-Z0-9]+)$", rm_name, re.IGNORECASE)
+    if m_in:
+        return f"{m_in.group(2).upper()}:{m_in.group(1).upper()}"
+    m_out = re.match(r"^(R\d+)_OUT_TO_([A-Z0-9]+)$", rm_name, re.IGNORECASE)
+    if m_out:
+        return f"{m_out.group(1).upper()}:{m_out.group(2).upper()}"
+    return None
+
+
+def attach_object_policy_links(routers: list, objects: dict):
+    ref_to_rms = {}
+    for r_obj in routers:
+        cur_rm = None
+        for raw in (r_obj.get("content") or "").splitlines():
+            m_rm = re.search(r"\broute-map\s+\[([^\]]+)\]\(def:[^)]+\)", raw)
+            if m_rm:
+                cur_rm = m_rm.group(1).strip()
+                continue
+            if re.search(r"^\s*\d+\s+!!!", raw):
+                cur_rm = None
+                continue
+            if cur_rm:
+                for m_ref in re.finditer(r"\(ref:([^)]+)\)", raw):
+                    ref_target = m_ref.group(1).strip()
+                    base_def = ref_target.split("@", 1)[0]
+                    ref_to_rms.setdefault(base_def, [])
+                    if cur_rm not in ref_to_rms[base_def]:
+                        ref_to_rms[base_def].append(cur_rm)
+
+    for oid, view in objects.items():
+        host_router = oid.split(":", 1)[0].upper() if ":" in oid else ""
+        links = []
+        if "@" in oid:
+            lk = _route_map_to_link(oid.split("@", 1)[1])
+            if lk:
+                links.append(lk)
+        elif ":route_map:" in oid:
+            lk = _route_map_to_link(oid.rsplit(":", 1)[-1])
+            if lk:
+                links.append(lk)
+        else:
+            for rm_name in ref_to_rms.get(oid, []):
+                lk = _route_map_to_link(rm_name)
+                if lk and lk not in links:
+                    links.append(lk)
+        view["hostRouter"] = host_router
+        view["policyLinks"] = links
+
+
 def load_task_bundle(task_num: int):
     qdir = INTERFACE_DIR / f"question{task_num}"
     routers = []
@@ -508,29 +533,16 @@ def load_task_bundle(task_num: int):
     islands_by_id = {isl["id"]: isl for isl in islands if "id" in isl}
     raw_sub = sub_doc["objects"]
     objects = {oid: prebuild_object_views(oid, meta, raw_sub, islands_by_id) for oid, meta in raw_sub.items()}
-    # A replacement list inherits the reference site's constraints, but keeps
-    # its own name for the RIB badge and definition-to-reference connectors.
-    for alias, site in sub_doc.get("patchSubspecAliases", {}).items():
-        objects[alias] = objects[site]
-    # A structural patch can touch several objects. Its preview explains one
-    # original object or reference site, independently of language and hunk order.
-    option_subspecs = sub_doc.get("optionSubspecs", {})
-    for opt_id, oid in option_subspecs.items():
-        if oid not in raw_sub:
-            raise ValueError(f"Task {task_num} {opt_id}: unknown original object {oid}")
+    attach_object_policy_links(routers, objects)
     joint_repairs = prebuild_joint_repairs(sub_doc.get("jointRepairs") or {})
 
     highlights = [ln.strip() for ln in read_text(qdir / "3_highlight.txt").splitlines() if ln.strip()]
 
     full_svg_path = qdir / "0_network-topology.svg"
-    mini_svg_path = qdir / "0_network-topology-mini.svg"
     # Prefer on-disk SVG if manually edited later, else generate dynamically
     full_svg = full_svg_path.read_text(encoding="utf-8") if full_svg_path.exists() else topo_gen.build_full_svg(task_num)
-    mini_svg = mini_svg_path.read_text(encoding="utf-8") if mini_svg_path.exists() else topo_gen.build_mini_svg(task_num)
-    if 'data-obj=' not in full_svg or ">Comm<" not in full_svg or "Times New Roman" in full_svg:
+    if 'data-obj=' not in full_svg or 'class="topo-link-dir"' not in full_svg or ">Comm<" not in full_svg or "Times New Roman" in full_svg:
         full_svg = topo_gen.build_full_svg(task_num)
-    if 'class="topo-svg-mini"' not in mini_svg or "Times New Roman" in mini_svg:
-        mini_svg = topo_gen.build_mini_svg(task_num)
 
     return {
         "taskNum": task_num,
@@ -539,11 +551,9 @@ def load_task_bundle(task_num: int):
         "routers": routers,
         "routerDefLines": router_def_lines,
         "objects": objects,
-        "optionSubspecs": option_subspecs,
         "jointRepairs": joint_repairs,
         "highlights": highlights,
         "svgFull": full_svg,
-        "svgMini": mini_svg,
         "en": {
             "spec": read_text(qdir / "2_specification.txt"),
             "question": parse_question_file(read_text(qdir / "4_question.txt")),
@@ -582,7 +592,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             --blue-dark: #4857c7;
             --bluebg: #eef1ff;
             --ui-font: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+            --config-font: 'Consolas', 'Monaco', 'Courier New', monospace;
             --bar-h: 53px;
+            --grad-line: linear-gradient(90deg, rgba(102, 126, 234, 0.82) 0%, rgba(118, 75, 162, 0.82) 100%);
+            --grad-line-diag: linear-gradient(135deg, rgba(102, 126, 234, 0.82) 0%, rgba(118, 75, 162, 0.82) 100%);
+            --grad-border-w: 1.5px;
         }
 
         body {
@@ -596,46 +610,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Full-width fixed/sticky top header bar with Blue->Purple gradient top & bottom accents */
+        /* Full-width non-sticky top header bar with Blue->Purple gradient top & bottom accents */
         .bar {
-            position: sticky;
-            top: 0;
-            left: 0;
-            right: 0;
+            position: relative;
             width: 100%;
-            z-index: 1001;
-            background: #ffffff;
-            border-bottom: none;
+            z-index: 100;
+            background:
+                linear-gradient(#ffffff, #ffffff) padding-box,
+                var(--grad-line) border-box;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            border-bottom: var(--grad-border-w) solid transparent;
         }
 
         .bar::before {
             content: '';
             display: block;
             width: 100%;
-            height: 3px;
+            height: 3.5px;
             background: var(--theme-grad-h);
-        }
-
-        .bar::after {
-            content: '';
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: 1.5px;
-            background: linear-gradient(90deg, rgba(102, 126, 234, 0.36) 0%, rgba(118, 75, 162, 0.36) 100%);
-            pointer-events: none;
         }
 
         .barin {
             max-width: 1640px;
             margin: 0 auto;
-            padding: 0 20px;
+            padding: 8px 20px;
             min-height: calc(var(--bar-h) - 3px);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
+            gap: 8px 16px;
             flex-wrap: wrap;
         }
 
@@ -644,6 +649,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             align-items: center;
             gap: 11px;
             min-width: 0;
+            flex: 1 1 360px;
             font-family: var(--ui-font);
         }
 
@@ -667,27 +673,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .brand h1 {
             font-size: 14.5px;
             font-weight: 600;
-            line-height: 1.3;
+            line-height: 1.32;
             letter-spacing: 0;
             color: #283852;
             margin: 0;
+            min-width: 0;
+            overflow-wrap: break-word;
         }
 
         .bar-right {
             display: flex;
             align-items: center;
-            gap: 12px;
+            justify-content: flex-end;
+            gap: 8px 12px;
+            flex-wrap: wrap;
             margin-left: auto;
+            min-width: 0;
             font-family: var(--ui-font);
         }
 
         .header-status-row {
             display: flex;
             align-items: center;
-            gap: 7px;
+            flex-wrap: wrap;
+            gap: 4px 7px;
             font-size: 12.5px;
-            line-height: 1.3;
+            line-height: 1.35;
             color: var(--sub);
+            min-width: 0;
         }
 
         .progress-text {
@@ -698,9 +711,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .timer {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px 7px;
             font-weight: 550;
             color: var(--sub);
             font-variant-numeric: tabular-nums;
+        }
+
+        .timer-seg {
             white-space: nowrap;
         }
 
@@ -757,15 +777,62 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             border-color: #cdd5fb;
         }
 
+        .fixed-bar-toggle-grid {
+            display: inline-grid;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .fixed-bar-toggle-grid > span {
+            grid-area: 1 / 1;
+            text-align: center;
+        }
+
+        .fixed-bar-toggle-sizer {
+            visibility: hidden;
+            pointer-events: none;
+            user-select: none;
+            height: 0;
+            overflow: hidden;
+        }
+
         .container {
             max-width: 1640px;
             margin: 0 auto;
             padding: 14px 20px 24px 20px;
         }
 
-        @media (max-width: 960px) {
-            .barin { padding: 8px 14px; min-height: 48px; }
-            .brand h1 { font-size: 13px; }
+        @media (max-width: 1240px) {
+            .barin {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+                padding: 9px 20px;
+            }
+            .brand {
+                flex: none;
+                width: 100%;
+            }
+            .bar-right {
+                width: 100%;
+                margin-left: 0;
+                justify-content: space-between;
+                padding-top: 6px;
+                border-top: 1px solid var(--line-soft);
+            }
+            .bar-right > .language-switcher,
+            .bar-right > .fixed-bar-toggle-btn {
+                margin-left: auto;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .barin { padding: 8px 14px; }
+            .brand { align-items: flex-start; gap: 9px; }
+            .brand-name { font-size: 12.5px; padding: 2px 9px; margin-top: 1px; }
+            .brand h1 { font-size: 13px; line-height: 1.36; }
+            .bar-right { gap: 6px 10px; }
+            .header-status-row { font-size: 12px; }
         }
 
         /* Understated 4-panel cards & subtle header bars (SpecLoom-Task-Layout style) */
@@ -845,23 +912,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             display: block;
         }
 
-        /* Temporary previews scroll locally so expanding R3 cannot move the option. */
-        .panel-config.previewing-option .config-routers-stage {
-            max-height: var(--preview-height);
-            overflow: auto;
-            overflow-anchor: none;
-        }
-
         /* Inline Topology + Concrete/Symbolic RIB SVG & interactive prefix highlight */
         .panel-topology h2.topology-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+            gap: 4px 16px;
+            padding-block: 5px;
         }
 
         .rib-active-obj-badge {
             display: none;
+            margin-left: auto;
             align-items: center;
             gap: 6px;
             height: 28px;
@@ -910,24 +971,74 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .topo-svg-inline .rib-row-symbolic.rib-sym-active { display: inline; }
         .topo-svg-inline .svg-pfx-row { cursor: pointer; transition: opacity 0.18s ease; }
         .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg { fill: #fffbed !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-dimmed,
-        .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-dimmed { opacity: 0.30; }
-        /* Darken the original ivory background. The diff colors below take precedence. */
-        .topo-svg-inline .rib-obj-linked .rib-cell-bg { fill: #edeade !important; }
-        .topo-svg-inline .rib-obj-linked:hover .rib-cell-bg { fill: #e5e1d2 !important; }
-        .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-obj-linked .rib-row-outline-normal { stroke: #7b8794 !important; stroke-width: 0.65 !important; }
+        /* Darken the original ivory background for linked RIB rows while keeping all other rows fully opaque. */
+        .topo-svg-inline .rib-obj-linked .rib-cell-bg { fill: #ebe7d8 !important; }
+        .topo-svg-inline .rib-obj-linked:hover .rib-cell-bg { fill: #e3decb !important; }
+        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-obj-linked .rib-row-outline-normal,
+        .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-obj-linked .rib-row-outline-normal { stroke: #64748b !important; stroke-width: 0.85 !important; }
         .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-obj-linked .rib-row-outline-added { stroke: #2e8540 !important; stroke-width: 1.15 !important; }
         .topo-svg-inline.has-active-obj-rib .svg-pfx-row.rib-obj-linked .rib-row-outline-deleted { stroke: #d9383a !important; stroke-width: 1.15 !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-violated .rib-cell-bg { fill: #fff3f1 !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-violated .rib-row-outline { stroke: #d9383a !important; stroke-width: 1.15 !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-intact .rib-cell-bg { fill: #f2fbf5 !important; }
-        .topo-svg-inline.has-active-prefix .svg-pfx-row.rib-active-intact .rib-row-outline { stroke: #2e8540 !important; stroke-width: 1.15 !important; }
         .topo-svg-inline .rib-cell-bg.rib-cell-sym-diff { fill: #fff6db !important; }
         .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-sym-diff { fill: #ffefc2 !important; }
         .topo-svg-inline .rib-cell-bg.rib-cell-added-diff { fill: #eefbf2 !important; }
         .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-added-diff { fill: #dff7e6 !important; }
         .topo-svg-inline .rib-cell-bg.rib-cell-deleted-diff { fill: #fff0f0 !important; }
         .topo-svg-inline .svg-pfx-row:hover .rib-cell-bg.rib-cell-deleted-diff { fill: #ffe2e2 !important; }
+
+        /* SpecLoom-Task-Layout style directional topology links (Blue kept / Green added / Red removed / Indigo policy scope) & router halos */
+        .topo-svg-inline .topo-link-base,
+        .topo-svg-inline .topo-node { transition: opacity 0.18s ease; }
+        .topo-svg-inline.has-topo-highlight .topo-link-base.link-covered { opacity: 0.14; }
+        .link-active-blue, .node-tone-blue { --route-color: #2763ca; }
+        .link-active-green, .node-tone-green { --route-color: #2e8540; }
+        .link-active-red, .node-tone-red { --route-color: #d9383a; }
+        .link-active-policy, .node-tone-policy { --route-color: #5b6ee1; }
+        .topo-svg-inline .topo-link-dir:is(.link-active-blue, .link-active-green, .link-active-red, .link-active-policy) { display: inline; }
+        .topo-svg-inline .topo-link-dir :is(.topo-link-active, .topo-link-arrow) { stroke: var(--route-color) !important; }
+        .link-active-red .topo-link-active { stroke-dasharray: 6.5 4; }
+        .link-active-policy .topo-link-active { stroke-dasharray: 5 3.5; }
+        .topo-svg-inline .link-active-policy .topo-link-active { stroke-width: 2.9 !important; }
+        .topo-svg-inline .link-active-policy .topo-link-arrow { stroke-width: 2.5 !important; }
+        .topo-svg-inline .topo-node:is(.node-tone-blue, .node-tone-green, .node-tone-red, .node-tone-policy) .topo-node-body {
+            stroke: var(--route-color) !important;
+            stroke-width: 2.2 !important;
+        }
+        .topo-svg-inline .topo-node.node-tone-policy .topo-node-body { stroke-width: 2.1 !important; }
+        .topo-svg-inline .topo-node.node-host-selected .topo-node-halo { stroke: #4f5bd5 !important; }
+
+        /* Only a pinned object or selected prefix reveals the key, never hover. */
+        .route-legend, .config-legend {
+            font-family: var(--ui-font);
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.35;
+        }
+        .route-legend {
+            display: none;
+            grid-template-columns: max-content max-content;
+            column-gap: 12px;
+            color: #334155;
+            letter-spacing: normal;
+        }
+        .question-layout[data-pinned-obj-id] .route-legend,
+        .question-layout[data-active-prefix]:not([data-active-prefix=""]) .route-legend { display: grid; }
+        .route-legend > span { display: flex; align-items: center; gap: 5px; }
+        /* Show the whole second row when either change is highlighted in the diagram. */
+        .question-layout:not(:has(.topo-link-dir:is(.link-active-green, .link-active-red))) .route-legend > .route-change {
+            display: none;
+        }
+        .route-legend svg { width: 23px; stroke: var(--route-color); }
+        .route-legend :is(.link-active-policy, .link-active-red) .topo-link-active { stroke-linecap: butt; }
+        @media (min-width: 1201px) and (max-width: 1440px), (max-width: 700px) {
+            .panel-topology h2.topology-heading { column-gap: 10px; }
+            .route-legend { column-gap: 8px; }
+            .route-legend svg { width: 20px; }
+            .rib-active-obj-badge { padding-inline: 7px; font-size: 11.5px; }
+        }
+        /* Policy-only highlights do not establish whether a route propagated. */
+        .route-legend .policy-only,
+        .question-layout[data-pinned-obj-id]:not(:has(.has-active-obj-rib)) .route-legend .no-propagation { display: none; }
+        .question-layout[data-pinned-obj-id]:not(:has(.has-active-obj-rib)) .route-legend .policy-only { display: inline; }
 
         .specification-text {
             font-family: var(--ui-font);
@@ -936,7 +1047,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             line-height: 1.52;
             color: #24364e;
             margin-top: 2px;
-            margin-bottom: 12px;
+            margin-bottom: 0;
         }
 
         .spec-prop-table {
@@ -949,10 +1060,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .spec-prop-pfxs {
             font-family: var(--ui-font);
             font-variant-numeric: tabular-nums;
-            font-size: 13px;
-            font-weight: 600;
+            font-size: 13.5px;
+            font-weight: 450;
             letter-spacing: 0;
-            color: #1e293b;
+            color: #24364e;
             white-space: nowrap;
             vertical-align: middle;
             padding: 3px 14px 3px 0;
@@ -967,7 +1078,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             color: #24364e;
             vertical-align: middle;
             padding: 3px 0 3px 14px;
-            border-left: 2px solid #94a3b8;
+            border-left: var(--grad-border-w) solid #94a3b8;
             line-height: 1.52;
         }
 
@@ -976,294 +1087,121 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             font-weight: 600;
         }
 
-        /* Fixed top bar on scroll (right half, tucked neatly beneath the sticky top header) */
+        .spec-notes {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--line-soft);
+            font-family: var(--ui-font);
+            font-size: 13.2px;
+            font-weight: 430;
+            font-style: italic;
+            line-height: 1.56;
+            color: #52637a;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .spec-notes p {
+            margin: 0;
+        }
+
+        .spec-notes em {
+            font-style: italic;
+        }
+
+        /* Fixed top-right RIB + topo bar with title gradient border when Network Topology is >= 50% occluded */
         .fixed-top-bar {
+            display: none;
             position: fixed;
-            top: var(--bar-h);
+            top: 0;
             left: 50%;
             right: 0;
-            background: #ffffff;
-            box-shadow: 0 6px 16px rgba(18, 47, 80, 0.08);
-            z-index: 999;
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(-120%);
-            transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
-            padding: 8px 18px;
-            border-bottom: 1px solid var(--line);
-            border-left: 1px solid var(--line);
-            border-bottom-left-radius: 10px;
+            background:
+                linear-gradient(#ffffff, #ffffff) padding-box,
+                var(--grad-line-diag) border-box;
+            border-top: none;
+            border-right: none;
+            border-bottom: var(--grad-border-w) solid transparent;
+            border-left: var(--grad-border-w) solid transparent;
+            border-radius: 0 0 0 10px;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.08);
+            padding: 7px max(20px, calc((100% - 1640px) / 2 + 20px)) 8px 14px;
+            z-index: 998;
         }
 
-        .fixed-top-bar.visible { opacity: 1; visibility: visible; transform: translateY(0); }
-        .fixed-topology-mini svg { width: 100%; max-width: 100%; height: auto; display: block; }
-        .fixed-question-instruction {
-            font-family: var(--ui-font);
-            font-size: 13px;
-            font-weight: 450;
-            line-height: 1.42;
-            color: #24364e;
-            margin-top: 4px;
-        }
-
-        .fixed-question-instruction span[style*="red"] {
-            color: #c62828 !important;
-            font-weight: 600;
+        .fixed-top-bar.visible { display: block; }
+        .fixed-topology-mini svg.topo-svg-inline {
+            width: 95%;
+            max-width: 100%;
+            max-height: none;
+            height: auto;
+            display: block;
+            margin: 0 auto;
         }
 
         @media (max-width: 1200px) {
-            .fixed-top-bar { left: 0; right: 0; }
-        }
-
-        /* PEC Bar (inside bottom of Network Specification; compact wrapping colored/gray PEC capsules) */
-        .island-inspector {
-            width: 100%;
-            margin-top: auto;
-            padding-top: 10px;
-            margin-bottom: 0;
-            background: transparent;
-            border: none;
-        }
-
-        .pec-header-label {
-            font-family: var(--ui-font);
-            font-size: 12px;
-            font-weight: 600;
-            color: #3b4f69;
-            line-height: 1.35;
-            margin-bottom: 7px;
-        }
-
-        .island-rows {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px 10px;
-            width: 100%;
-        }
-
-        .island-row {
-            width: auto;
-            max-width: 100%;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 5px 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.18s ease;
-        }
-
-        .island-row.island-theme-blue {
-            background: rgba(169, 212, 250, 0.25);
-            border: 1.5px solid #7fc0f7;
-        }
-
-        .island-row.island-theme-blue:hover {
-            background: rgba(169, 212, 250, 0.44);
-            border-color: #3b9af0;
-        }
-
-        .island-row.island-theme-blue.active {
-            background: rgba(169, 212, 250, 0.62);
-            border-color: #1d7fe0;
-            box-shadow: 0 2px 6px rgba(29, 127, 224, 0.20);
-        }
-
-        .island-row.island-theme-purple {
-            background: rgba(229, 204, 240, 0.26);
-            border: 1.5px solid #cfa3e2;
-        }
-
-        .island-row.island-theme-purple:hover {
-            background: rgba(229, 204, 240, 0.45);
-            border-color: #b473d0;
-        }
-
-        .island-row.island-theme-purple.active {
-            background: rgba(229, 204, 240, 0.64);
-            border-color: #9346b5;
-            box-shadow: 0 2px 6px rgba(147, 70, 181, 0.18);
-        }
-
-        .island-row.island-theme-brown {
-            background: rgba(236, 207, 177, 0.26);
-            border: 1.5px solid #dab086;
-        }
-
-        .island-row.island-theme-brown:hover {
-            background: rgba(236, 207, 177, 0.45);
-            border-color: #c48c57;
-        }
-
-        .island-row.island-theme-brown.active {
-            background: rgba(236, 207, 177, 0.64);
-            border-color: #a76d38;
-            box-shadow: 0 2px 6px rgba(167, 109, 56, 0.18);
-        }
-
-        .island-row.island-theme-gray {
-            background: rgba(226, 232, 240, 0.34);
-            border: 1.5px solid #d5dde7;
-        }
-
-        .island-row.island-theme-gray:hover {
-            background: rgba(203, 213, 225, 0.46);
-            border-color: #aebccb;
-        }
-
-        .island-row.island-theme-gray.active {
-            background: rgba(203, 213, 225, 0.64);
-            border-color: #7c8da1;
-            box-shadow: 0 2px 6px rgba(100, 116, 139, 0.16);
-        }
-
-        .island-row.island-theme-gray .island-row-label {
-            color: #475569;
-        }
-
-        .island-row.island-theme-neutral {
-            background: #f8fafc;
-            border: 1.5px solid #cbd5e1;
-        }
-
-        .island-row.island-theme-neutral:hover {
-            background: #f1f5f9;
-            border-color: #94a3b8;
-        }
-
-        .island-row.island-theme-neutral.active {
-            background: #eef2ff;
-            border-color: #667eea;
-            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.18);
-        }
-
-        .island-row.island-row-dimmed {
-            opacity: 0.44;
-        }
-
-        .island-color-swatch {
-            width: 13px;
-            height: 13px;
-            border-radius: 3px;
-            flex-shrink: 0;
-        }
-
-        .island-color-swatch.blue {
-            background: #A9D4FA;
-            border: 1px solid #58a9f2;
-        }
-
-        .island-color-swatch.purple {
-            background: #E5CCF0;
-            border: 1px solid #be87d6;
-        }
-
-        .island-color-swatch.brown {
-            background: #ECCFB1;
-            border: 1px solid #c99663;
-        }
-
-        .island-color-swatch.gray {
-            background: #e4e9f0;
-            border: 1px solid #b6c2d1;
-        }
-
-        .prefix-pills {
-            display: inline-flex;
-            flex-wrap: wrap;
-            gap: 7px;
-            align-items: center;
-        }
-
-        .prefix-pill {
-            font-family: var(--ui-font);
-            font-variant-numeric: tabular-nums;
-            font-size: 12px;
-            font-weight: 600;
-            line-height: 1.3;
-            letter-spacing: 0;
-            width: var(--pfx-pill-w, auto);
-            flex-shrink: 0;
-            box-sizing: border-box;
-            padding: 2px 9px;
-            border-radius: 6px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: flex-start;
-            gap: 5px;
-            background: white;
-            white-space: nowrap;
-        }
-
-        .prefix-pill.violated {
-            color: #c62828;
-            border: 1.5px solid #ef9a9a;
-            background: #fffafa;
-        }
-
-        .prefix-pill.intact {
-            color: #2e7d32;
-            border: 1.5px solid #a5d6a7;
-            background: #f8fcf8;
-        }
-
-        .pfx-icon {
-            font-family: sans-serif;
-            font-weight: 900;
-            font-size: 11px;
+            .fixed-top-bar {
+                top: 0;
+                left: 0;
+                right: 0;
+                border-left: none;
+                border-bottom: var(--grad-border-w) solid transparent;
+                border-radius: 0 0 10px 10px;
+                padding: 7px 14px;
+            }
+            .fixed-topology-mini svg.topo-svg-inline { width: 95%; max-height: min(320px, 40vh); }
         }
 
         /* Config Legend (compact single-row bar with balanced cushion) */
         .config-legend {
-            font-family: var(--ui-font);
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 7px;
             padding: 6px 12px;
             margin: 0 0 11px 0;
-            font-size: 12px;
-            font-weight: 500;
-            line-height: 1.35;
         }
 
         .legend-items { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; }
         .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: #334155; }
         .legend-color { width: 13px; height: 13px; border-radius: 3px; border: 1px solid #d1d5db; flex-shrink: 0; }
-        .legend-color.route-map { background: transparent; border: 1.8px solid #e65100; }
+        .legend-color.route-map { background: transparent; border: 1.8px solid #C2410C; }
         .legend-color.prefix-list { background: transparent; border: 1.8px solid #1565c0; }
         .legend-color.community-list { background: transparent; border: 1.8px solid #2e7d32; }
+        .legend-color.control-level { background: #e6ecf4; border: 1px solid #b6c2d1; }
         .legend-color.island-blue { background: #A9D4FA; }
         .legend-color.island-purple { background: #E5CCF0; }
         .legend-color.island-brown { background: #ECCFB1; }
         .legend-color.func-level {
             background: linear-gradient(135deg, #A9D4FA 0%, #A9D4FA 50%, #E5CCF0 50%, #E5CCF0 100%);
+            border: 1.6px dashed #1D4ED8;
         }
         .legend-color.func-level-3 {
             background: linear-gradient(135deg, #A9D4FA 0%, #A9D4FA 34%, #E5CCF0 34%, #E5CCF0 67%, #ECCFB1 67%, #ECCFB1 100%);
+            border: 1.6px dashed #1D4ED8;
         }
-        .legend-color.func-level-blue { background: #A9D4FA; }
-        .legend-color.func-level-purple { background: #E5CCF0; }
-        .legend-color.func-level-brown { background: #ECCFB1; }
+        .legend-color.func-level-blue { background: #A9D4FA; border: 1.6px dashed #1D4ED8; }
+        .legend-color.func-level-purple { background: #E5CCF0; border: 1.6px dashed #7E22CE; }
+        .legend-color.func-level-brown { background: #ECCFB1; border: 1.6px dashed #B45309; }
         .legend-color.joint-level { background: #dcd7ff; border: 1.5px dashed #5b54d6; }
         .legend-color.empty-level {
-            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 34%, #F3E6F8 34%, #F3E6F8 67%, #e4e9f0 67%, #e4e9f0 100%);
+            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 34%, #F3E6F8 34%, #F3E6F8 67%, #e6ecf4 67%, #e6ecf4 100%);
             border: 1px solid #b6c2d1;
         }
         .legend-color.empty-level-3 {
-            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 25%, #F3E6F8 25%, #F3E6F8 50%, #F6E7D7 50%, #F6E7D7 75%, #e4e9f0 75%, #e4e9f0 100%);
+            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 25%, #F3E6F8 25%, #F3E6F8 50%, #F6E7D7 50%, #F6E7D7 75%, #e6ecf4 75%, #e6ecf4 100%);
             border: 1px solid #b6c2d1;
         }
         .legend-color.empty-level-blue {
-            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 50%, #e4e9f0 50%, #e4e9f0 100%);
+            background: linear-gradient(135deg, #D5EAFC 0%, #D5EAFC 50%, #e6ecf4 50%, #e6ecf4 100%);
             border: 1px solid #b6c2d1;
         }
         .legend-color.empty-level-purple {
-            background: linear-gradient(135deg, #F3E6F8 0%, #F3E6F8 50%, #e4e9f0 50%, #e4e9f0 100%);
+            background: linear-gradient(135deg, #F3E6F8 0%, #F3E6F8 50%, #e6ecf4 50%, #e6ecf4 100%);
             border: 1px solid #b6c2d1;
         }
         .legend-color.empty-level-brown {
-            background: linear-gradient(135deg, #F6E7D7 0%, #F6E7D7 50%, #e4e9f0 50%, #e4e9f0 100%);
+            background: linear-gradient(135deg, #F6E7D7 0%, #F6E7D7 50%, #e6ecf4 50%, #e6ecf4 100%);
             border: 1px solid #b6c2d1;
         }
 
@@ -1273,6 +1211,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .joint-connector-svg,
+        .pinned-group-svg,
         .ref-connector-svg {
             position: absolute;
             top: 0;
@@ -1282,6 +1221,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             pointer-events: none;
             z-index: 6;
             overflow: visible;
+        }
+
+        .pinned-group-svg {
+            z-index: 7;
         }
 
         .joint-arc-path {
@@ -1331,6 +1274,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             stroke: #455a64;
             stroke-width: 1.75;
             stroke-dasharray: 4 3;
+        }
+
+        .def-group-box.def-group-box-pinned {
+            fill: none;
+            stroke: #4338ca;
+            stroke-width: 2;
+            stroke-dasharray: none;
         }
 
         /* Compact Router Buttons on Right of Core Configuration Heading + Zero-Header Expanded Config Blocks */
@@ -1419,30 +1369,35 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             top: 7px;
             right: 9px;
             z-index: 4;
-            padding: 2px 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 22px;
+            padding: 0 9px;
+            box-sizing: border-box;
             font-family: var(--ui-font);
             font-size: 11.5px;
-            font-weight: 700;
-            line-height: 1.35;
-            color: #475569;
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
-            border-radius: 5px;
+            font-weight: 650;
+            line-height: 1;
+            color: #4c58c9;
+            background: var(--bluebg);
+            border: 1px solid #d5dcfa;
+            border-radius: 6px;
             cursor: pointer;
             transition: all 0.16s ease;
         }
 
         .config-floating-tag:hover {
-            background: #e2e8f0;
-            color: #1e293b;
-            border-color: #94a3b8;
+            background: #e3e8ff;
+            color: #3b46b8;
+            border-color: #b5c1f7;
         }
 
         .config-content {
             background: white;
             padding: 10px 12px 10px 7px;
             display: none;
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-family: var(--config-font);
             font-size: 13.5px;
             font-weight: 525;
             line-height: 1.46;
@@ -1456,6 +1411,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .browser-chrome .config-content,
         .browser-edge .config-content,
         .browser-other .config-content,
+        .browser-chrome .subspec-diff,
+        .browser-edge .subspec-diff,
+        .browser-other .subspec-diff,
         .browser-chrome .config-field,
         .browser-edge .config-field,
         .browser-other .config-field,
@@ -1506,6 +1464,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             cursor: pointer;
             transition: background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
             position: relative;
+            z-index: 1;
             font-weight: 600;
             display: inline;
             box-sizing: content-box;
@@ -1532,13 +1491,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             background: #F6E7D7;
         }
 
-        .config-field.island-gray {
-            background: #e4e9f0;
+        .config-field.island-gray,
+        .config-field.control-obj {
+            background: #e6ecf4;
         }
 
-        .config-field.kind-route-map { color: #e65100; }
+        .config-field.kind-route-map { color: #C2410C; }
         .config-field.kind-prefix-list { color: #1565c0; }
         .config-field.kind-community-list { color: #2e7d32; }
+
+        .config-field.repair-subspec:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned):not(.config-field-def-target):not(.config-field-ref-peer) {
+            outline: 1.65px dashed #1D4ED8;
+            outline-offset: 0px;
+        }
+
+        .config-field.island-purple.repair-subspec:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned):not(.config-field-def-target):not(.config-field-ref-peer) {
+            outline-color: #7E22CE;
+        }
+
+        .config-field.island-brown.repair-subspec:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned):not(.config-field-def-target):not(.config-field-ref-peer) {
+            outline-color: #B45309;
+        }
 
         .config-field.joint-subspec {
             background: #dcd7ff;
@@ -1550,23 +1523,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .config-field.island-purple.empty-subspec,
         .config-field.island-brown.empty-subspec,
         .config-field.island-gray.empty-subspec {
-            background: rgba(226, 232, 240, 0.44);
-        }
-
-        .config-field.island-muted:not(:hover):not(.config-field-showing-tooltip) {
-            background: rgba(226, 232, 240, 0.24) !important;
-            outline: none !important;
+            background: #e6ecf4;
         }
 
         .config-field.config-field-def-target {
-            outline: 1.8px dashed #455a64;
-            outline-offset: 1px;
-            box-shadow: 0 0 0 3px rgba(84, 110, 122, 0.16);
+            outline: 1.6px dashed #455a64;
+            outline-offset: 0px;
+            box-shadow: none !important;
+            z-index: 3;
         }
 
         .config-field.config-field-ref-peer {
-            outline: 1.5px dashed rgba(69, 90, 100, 0.62);
-            outline-offset: 1px;
+            outline: 1.5px dashed rgba(69, 90, 100, 0.65);
+            outline-offset: 0px;
+            box-shadow: none !important;
+            z-index: 3;
         }
 
         .config-field:hover,
@@ -1575,6 +1546,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             background: #78909c !important;
             color: #fff !important;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            z-index: 3;
         }
 
         .config-field.config-field-pinned {
@@ -1582,9 +1554,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             outline-offset: 1px;
         }
 
-        .highlight-route-map { color: #e65100 !important; font-weight: 600 !important; }
-        .highlight-prefix-list { color: #1565c0 !important; font-weight: 600 !important; }
-        .highlight-community-list { color: #2e7d32 !important; font-weight: 600 !important; }
+        .config-field.config-field-pinned.config-field-pinned-group {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        .highlight-route-map,
+        .highlight-prefix-list,
+        .highlight-community-list {
+            padding: 1px 4px;
+            border-radius: 3px;
+            display: inline;
+            box-sizing: content-box;
+            font-weight: 600 !important;
+        }
+        .highlight-route-map { color: #C2410C !important; }
+        .highlight-prefix-list { color: #1565c0 !important; }
+        .highlight-community-list { color: #2e7d32 !important; }
         .highlight-number {
             color: #8B4513 !important;
             font-weight: 525 !important;
@@ -1638,17 +1624,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             user-select: none;
         }
 
-        .config-line-highlighted .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+        .config-line-highlighted .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.control-obj):not(.new-transparent-obj):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-removed .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.control-obj):not(.new-transparent-obj):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-highlighted-added .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.control-obj):not(.new-transparent-obj):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
+        .config-line-added-display .config-field:not(.island-purple):not(.island-brown):not(.island-gray):not(.control-obj):not(.new-transparent-obj):not(.light-pec-subspec):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
             background: #82BEF0;
         }
 
-        .config-line-highlighted .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+        .config-line-highlighted .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-removed .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-added .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-added-display .config-field.light-pec-subspec:not(.island-purple):not(.island-brown):not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned) {
             background: #C1DFF9;
         }
 
@@ -1659,10 +1645,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             background: #D2ADE3;
         }
 
-        .config-line-highlighted .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+        .config-line-highlighted .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-removed .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-added .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-added-display .config-field.island-purple.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned) {
             background: #E9D3F2;
         }
 
@@ -1673,26 +1659,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             background: #DFB88F;
         }
 
-        .config-line-highlighted .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
+        .config-line-highlighted .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-removed .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-added .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-added-display .config-field.island-brown.light-pec-subspec:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned) {
             background: #EED7BE;
         }
 
-        .config-line-highlighted .config-field.island-gray:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field.island-gray:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field.island-gray:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field.island-gray:not(.empty-subspec):not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip) {
-            background: #d2dbe6;
+        .config-line-highlighted .config-field.island-gray:not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-removed .config-field.island-gray:not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-added .config-field.island-gray:not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-added-display .config-field.island-gray:not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted .config-field.empty-subspec:not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-removed .config-field.empty-subspec:not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-added .config-field.empty-subspec:not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-added-display .config-field.empty-subspec:not(.joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted .config-field.control-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-removed .config-field.control-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-highlighted-added .config-field.control-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-added-display .config-field.control-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned) {
+            background: #d3dde9;
         }
 
-        .config-line-highlighted .config-field.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-removed .config-field.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-highlighted-added .config-field.empty-subspec:not(:hover):not(.config-field-showing-tooltip),
-        .config-line-added-display .config-field.empty-subspec:not(:hover):not(.config-field-showing-tooltip) {
-            background: rgba(214, 222, 233, 0.60);
+        .config-field.new-transparent-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned),
+        .config-line-added-display .config-field.new-transparent-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned) {
+            background: transparent !important;
+            box-shadow: none !important;
         }
+        .config-field.new-transparent-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned).kind-route-map { color: #C2410C !important; }
+        .config-field.new-transparent-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned).kind-prefix-list { color: #1565c0 !important; }
+        .config-field.new-transparent-obj:not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned).kind-community-list { color: #2e7d32 !important; }
 
         /* Exact SpecLens Tooltip (2 clean sections: structured translation + complete formula) */
         .tooltip {
@@ -1701,11 +1697,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             color: #9e9e9e;
             padding: 13px 18px;
             border-radius: 10px;
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-family: var(--config-font);
             font-size: 13.5px;
             font-weight: 600;
             max-width: 880px;
-            z-index: 1000;
+            z-index: 1002;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
             opacity: 0;
             visibility: hidden;
@@ -1715,12 +1711,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .tooltip.show { opacity: 1; visibility: visible; }
-        .tooltip.option-tooltip { width: max-content; max-width: min(880px, 100vw - 20px); }
-        @media (max-width: 720px) {
-            .option-tooltip .subspec-in, .option-tooltip .subspec-req {
-                white-space: normal;
-                overflow-wrap: anywhere;
-            }
+
+        .tooltip.tooltip-pinned-draggable {
+            pointer-events: auto;
+            cursor: grab;
+        }
+
+        .tooltip.tooltip-pinned-draggable.tooltip-dragging {
+            cursor: grabbing;
+            user-select: none;
+        }
+
+        .tooltip.tooltip-manually-moved::after {
+            display: none;
         }
 
         .tooltip-translated {
@@ -1729,10 +1732,70 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             line-height: 1.45;
         }
 
-        .subspec-note-line {
-            color: #444;
-            margin-bottom: 5px;
+        .tooltip:has(.subspec-diff, .subspec-free) {
+            background: #fff;
+            border-color: #bac3cf;
+            padding: 12px 15px;
+            max-width: min(880px, 100vw - 20px);
         }
+
+        .tooltip-translated:has(.subspec-diff, .subspec-free) {
+            max-height: calc(100vh - 50px);
+            overflow: auto;
+        }
+
+        .subspec-diff {
+            --change-color: #c45105;
+            --constraint-color: #414954;
+            --divider-gap: 20px;
+            font-family: var(--config-font);
+            font-size: 13.5px;
+            font-weight: 525;
+            line-height: 1.46;
+            border-collapse: collapse;
+            width: 100%;
+            text-align: left;
+            white-space: nowrap;
+            color: #000;
+        }
+
+        .subspec-diff th, .subspec-diff td {
+            padding: 4px 0;
+            vertical-align: middle;
+        }
+
+        .subspec-diff :is(th, td):not(:last-child) { padding-right: 20px; }
+        .subspec-diff th {
+            color: var(--constraint-color);
+            font-weight: inherit;
+            text-align: left;
+            padding-bottom: 1px;
+        }
+
+        .subspec-diff .diff-heading, .subspec-free .diff-heading {
+            font-weight: 700;
+            font-size: 14px;
+            padding: 0 0 2px;
+        }
+
+        .subspec-free { color: #626b78; }
+        .subspec-free .diff-heading { color: #525d6c; margin-bottom: 4px; }
+
+        .diff-required .diff-heading, .diff-changed .diff-new { color: var(--change-color); }
+        .diff-changed .diff-new {
+            font-weight: 900;
+            /* Keep the change distinct when the monospace font has only one bold face. */
+            -webkit-text-stroke: 0.45px currentColor;
+        }
+        .diff-preserve { color: var(--constraint-color); }
+        .diff-preserve .diff-heading { color: #1e4680; }
+        .subspec-diff tbody + tbody .diff-heading {
+            border-top: 1px solid #dce1e7;
+            padding-top: var(--divider-gap);
+        }
+        .subspec-diff tbody:not(:last-child) tr:last-child td { padding-bottom: var(--divider-gap); }
+        .subspec-diff tr:has(td) + tr td { border-top: 1px dashed #dce1e7; }
+        .subspec-diff tbody:last-child tr:last-child td { padding-bottom: 0; }
 
         .subspec-action { color: #ff8800; font-weight: 900; }
         .subspec-community { color: #0080ff; font-weight: 900; }
@@ -1762,37 +1825,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .rule-role-icon {
-            display: inline-flex;
-            align-items: center;
-            width: 17px;
-            font-family: sans-serif;
-            font-weight: 900;
-            position: relative;
-            vertical-align: middle;
-        }
-
-        .rule-role-icon.repair { color: #d97706; }
-        .rule-role-icon.protect { color: #2e7d32; }
-
-        .repair-wrench-svg {
-            width: 13px;
-            height: 13px;
+            width: 16px;
+            height: 16px;
+            margin-right: 7px;
+            vertical-align: -3px;
             stroke: currentColor;
-            stroke-width: 2.35;
+            stroke-width: 1.95;
             fill: none;
             stroke-linecap: round;
             stroke-linejoin: round;
-            display: inline-block;
-            flex-shrink: 0;
         }
 
-        .copy-only-glyph {
-            font-size: 0;
-            line-height: 0;
-            opacity: 0;
-            position: absolute;
-            pointer-events: none;
+        .rule-role-icon.repair {
+            display: inline-grid;
+            place-items: center;
         }
+
+        .rule-role-icon.repair svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .subspec-table .repair { color: #c45105; }
+        .subspec-table .protect { color: #1e4680; }
 
         .subspec-table {
             border-collapse: collapse;
@@ -1804,52 +1859,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             padding: 3px 0;
         }
 
-        .subspec-table tr.subspec-inout-hdr td {
-            font-size: 12.5px;
-            font-weight: 800;
-            border-bottom: 1px solid #bcbcbc;
-            padding-top: 0 !important;
-            padding-bottom: 4px !important;
-        }
-
-        .subspec-table.inout-3col tr.subspec-subrow td {
-            padding-top: 1px;
-            padding-bottom: 1px;
-        }
-
-        .subspec-table.inout-3col tr.subspec-rule-start td {
-            padding-top: 6px;
-        }
-
-        .subspec-table.inout-3col tr.subspec-rule-end:not(:last-child) td {
-            padding-bottom: 6px;
-        }
-
-        .subspec-table tr.subspec-repair-row td.subspec-repair-note .rule-role-icon,
-        .subspec-table tr.subspec-preserve-row td.subspec-preserve-note .rule-role-icon {
-            width: auto;
-            margin: 0 1px;
-        }
-
-        .subspec-table.inout-3col .subspec-pfx {
-            padding-right: 16px !important;
-        }
-
-        .subspec-in {
-            color: #555;
-            white-space: nowrap;
-            padding-right: 10px !important;
-        }
-
-        .subspec-inout-arrow {
-            color: #666;
-            white-space: nowrap;
-            vertical-align: middle !important;
-            padding-left: 0 !important;
-            padding-right: 12px !important;
-        }
-
-        .subspec-req.subspec-req-centered,
         .subspec-table td.subspec-vcenter {
             vertical-align: middle !important;
         }
@@ -1865,7 +1874,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             color: #444;
         }
 
-        .subspec-table:not(.inout-3col) tr.subspec-repair-row td.subspec-repair-note {
+        .subspec-table tr.subspec-repair-row td.subspec-repair-note {
             padding-top: 0;
             padding-bottom: 3px !important;
         }
@@ -1877,7 +1886,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             color: #444;
         }
 
-        .subspec-table:not(.inout-3col) tr:not(:last-child) td {
+        .subspec-table tr:not(:last-child) td {
             padding-bottom: 6px;
         }
 
@@ -1905,7 +1914,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         .tooltip-formula {
             color: #555555;
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-family: var(--config-font);
             font-size: 12px;
             font-weight: 500;
             white-space: pre-wrap;
@@ -1981,7 +1990,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .option-item .option-content-wrapper { flex: 1; min-width: 0; cursor: pointer; }
 
         .option-diff-content {
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-family: var(--config-font);
             font-size: 13.5px;
             font-weight: 525;
             line-height: 1.46;
@@ -1995,7 +2004,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .diff-line { white-space: pre; display: block; }
-        .diff-line.diff-spacer { height: 8px; line-height: 8px; }
         .diff-removed { color: #C73E3E !important; }
         .diff-removed *:not(.config-field) { color: #C73E3E !important; }
         .diff-added { color: #388E3C !important; }
@@ -2152,7 +2160,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
         .answer-explanation h4 { color: var(--ink); font-family: var(--ui-font); margin-bottom: 8px; font-size: 14.5px; font-weight: 650; }
         .answer-explanation code {
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-family: var(--config-font);
             font-size: 12.8px;
             background: #eef2f7;
             padding: 1px 5px;
@@ -2202,8 +2210,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     </div>
                     <span aria-hidden="true">·</span>
                     <div class="timer">
-                        <span id="totalTimeLabel">Total Time</span>: <span id="totalTimer">00:00</span> ·
-                        <span id="currentQuestionLabel">Current Question</span>: <span id="questionTimer">00:00</span>
+                        <span class="timer-seg"><span id="totalTimeLabel">Total Time</span>: <span id="totalTimer">00:00</span></span>
+                        <span aria-hidden="true">·</span>
+                        <span class="timer-seg"><span id="currentQuestionLabel">Current Question</span>: <span id="questionTimer">00:00</span></span>
                     </div>
                 </div>
                 <div class="language-switcher" id="langSwitcher">
@@ -2211,7 +2220,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     <button class="lang-btn" id="lang-zh" onclick="switchLanguage('zh')">中文</button>
                 </div>
                 <button class="fixed-bar-toggle-btn active" id="fixedBarToggleBtn" onclick="toggleFixedBar()">
-                    <span id="fixedBarToggleText">Hide Fixed Bar</span>
+                    <span class="fixed-bar-toggle-grid">
+                        <span id="fixedBarToggleText">Hide Fixed Bar</span>
+                        <span class="fixed-bar-toggle-sizer" id="fixedBarToggleSizerShow" aria-hidden="true">Show Fixed Bar</span>
+                        <span class="fixed-bar-toggle-sizer" id="fixedBarToggleSizerHide" aria-hidden="true">Hide Fixed Bar</span>
+                    </span>
                 </button>
             </div>
         </div>
@@ -2219,7 +2232,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     <div class="fixed-top-bar" id="fixedTopBar">
         <div class="fixed-topology-mini" id="fixedTopologyMini"></div>
-        <div class="fixed-question-instruction" id="fixedQuestionInstruction"></div>
     </div>
 
     <div class="container">
@@ -2253,10 +2265,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         let currentLanguage = '__FIXED_LANG__';
         let userNumber = '';
 
-        // Both tasks display subspecs by default in this version
+        // Show SubSpecs on task 2 for odd IDs and task 1 for even IDs.
         const groupConfig = {
-            'A': [true, true],
-            'B': [true, true]
+            'A': [false, true],
+            'B': [true, false]
         };
 
         const textConstants = {
@@ -2267,6 +2279,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 currentQuestionLabel: 'Current Question',
                 networkTopology: 'Network Topology',
                 expectedRibLabel: 'Expected RIB',
+                originalRibLabel: 'Original RIB',
+                routeLegend: ['Propagated', 'Not propagated', 'Added', 'Removed', 'Policy direction'],
                 symbolicRibNoneSuffix: ' (none)',
                 networkSpec: 'Network Specification',
                 coreConfig: 'Network Configurations (Without Subspecs)',
@@ -2282,6 +2296,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 jointLevelSubspecs: 'joint repair subspecs',
                 emptyLevelSubspecs: 'non-repair functional subspecs',
                 emptyLevelSubspecsShort: 'non-repair ...',
+                controlConfigObjects: 'config objects',
                 userNotes: 'Question Notes',
                 userNotesPlaceholder: 'Record any thoughts, observations, or notes about this question...',
                 nextQuestion: 'Next Question',
@@ -2339,6 +2354,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 currentQuestionLabel: '当前问题',
                 networkTopology: '网络拓扑',
                 expectedRibLabel: '期望 RIB',
+                originalRibLabel: '原始 RIB',
+                routeLegend: ['路由传播', '路由未传播', '新增', '删除', '策略方向'],
                 symbolicRibNoneSuffix: '（无）',
                 networkSpec: '网络规约',
                 coreConfig: '网络配置（无子规约）',
@@ -2354,6 +2371,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 jointLevelSubspecs: '联合修复函数子规约',
                 emptyLevelSubspecs: '非修复函数子规约',
                 emptyLevelSubspecsShort: '非修复...',
+                controlConfigObjects: '配置对象',
                 userNotes: '问题笔记',
                 userNotesPlaceholder: '记录您对此问题的任何想法、观察或笔记...',
                 nextQuestion: '下一题',
@@ -2479,6 +2497,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             document.getElementById('sus-validation-title').textContent = texts.susValidationTitle;
             document.getElementById('sus-validation-text').textContent = texts.susValidationText;
             document.getElementById('fixedBarToggleText').textContent = fixedBarEnabled ? texts.hideFixedBar : texts.showFixedBar;
+            const sizerShow = document.getElementById('fixedBarToggleSizerShow');
+            const sizerHide = document.getElementById('fixedBarToggleSizerHide');
+            if (sizerShow) sizerShow.textContent = texts.showFixedBar;
+            if (sizerHide) sizerHide.textContent = texts.hideFixedBar;
         }
 
         function showStartScreen() {
@@ -2600,49 +2622,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const tmp = document.createElement('div');
             tmp.innerHTML = payload.transHtml || '';
             const lines = [];
-            tmp.querySelectorAll('.joint-header-line, .subspec-note-line').forEach(el => {
+            tmp.querySelectorAll('.joint-header-line, .subspec-free > *').forEach(el => {
+                el.querySelectorAll('br').forEach(br => br.replaceWith(' '));
                 const t = (el.innerText || el.textContent || '').trim();
                 if (t) lines.push(t);
             });
-            const table3Col = tmp.querySelector('.subspec-table.inout-3col');
+            const diff = tmp.querySelector('.subspec-diff');
             const rows = tmp.querySelectorAll('.subspec-table tr');
-            if (table3Col && rows.length > 0) {
-                const entries = [];
-                let w1 = 0, w2 = 0;
-                rows.forEach(tr => {
-                    const repairCell = tr.querySelector('.subspec-repair-note');
-                    if (repairCell) {
-                        const rt = (repairCell.innerText || repairCell.textContent || '').trim();
-                        if (rt) entries.push({ kind: 'repair_note', text: rt });
-                        return;
+            if (diff) {
+                diff.querySelectorAll('.rule-role-icon').forEach(icon => icon.remove());
+                diff.querySelectorAll('br').forEach(br => br.replaceWith(', '));
+                for (const section of diff.tBodies) {
+                    if (lines.length) lines.push('');
+                    for (const row of section.rows) {
+                        lines.push(Array.from(row.cells, cell => cell.textContent.trim()).join('  |  '));
                     }
-                    const preserveCell = tr.querySelector('.subspec-preserve-note');
-                    if (preserveCell) {
-                        const pt = (preserveCell.innerText || preserveCell.textContent || '').trim();
-                        if (pt) entries.push({ kind: 'note', text: pt });
-                        return;
-                    }
-                    const isHdr = tr.classList.contains('subspec-inout-hdr');
-                    const c1 = ((tr.querySelector('.subspec-pfx') || {}).textContent || '').trim();
-                    const c2 = ((tr.querySelector('.subspec-in') || {}).textContent || '').trim();
-                    const hasArrow = Boolean(tr.querySelector('.subspec-inout-arrow'));
-                    const c3 = ((tr.querySelector('.subspec-req') || {}).textContent || '').trim();
-                    w1 = Math.max(w1, c1.length);
-                    w2 = Math.max(w2, c2.length);
-                    entries.push({ kind: 'cols', isHdr, hasArrow, c1, c2, c3 });
-                });
-                entries.forEach(ent => {
-                    if (ent.kind === 'repair_note') {
-                        lines.push(ent.text);
-                    } else if (ent.kind === 'note') {
-                        lines.push('---------------------');
-                        lines.push(ent.text);
-                    } else {
-                        const mid = ent.isHdr ? '   ' : (ent.hasArrow ? '→  ' : '   ');
-                        const rowStr = `${ent.c1.padEnd(w1 + 2)}${ent.c2.padEnd(w2 + 2)}${mid}${ent.c3}`.replace(/\s+$/, '');
-                        lines.push(rowStr);
-                    }
-                });
+                }
             } else if (rows.length > 0) {
                 const htmlToLines = (cell) => {
                     if (!cell) return [];
@@ -2753,8 +2748,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         function renderLineWithSubspecs(rawLine, objectsMap, showSubspecs, cat, scope) {
             let line = escapeHtml(rawLine);
             const anchorRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
-            if (!showSubspecs) {
+            if (scope === 'diff') {
                 line = line.replace(anchorRegex, '$1');
+            } else if (!showSubspecs) {
+                line = line.replace(anchorRegex, (_, label, rawTarget) => {
+                    let anchorRole = 'def';
+                    let objId = rawTarget;
+                    if (rawTarget.startsWith('def:')) {
+                        anchorRole = 'def';
+                        objId = rawTarget.slice(4);
+                    } else if (rawTarget.startsWith('ref:')) {
+                        anchorRole = 'ref';
+                        objId = rawTarget.slice(4);
+                    }
+                    const defId = objId.includes('@') ? objId.split('@')[0] : objId;
+                    const kCls = kindClassForObjId(defId);
+                    const cls = ['config-field', kCls, 'control-obj'].filter(Boolean).join(' ');
+                    return `<span class="${cls}" data-obj-id="${escapeHtml(objId)}" data-def-id="${escapeHtml(defId)}" data-anchor-role="${anchorRole}" data-scope="${scope}">${label}</span>`;
+                });
             } else {
                 line = line.replace(anchorRegex, (_, label, rawTarget) => {
                     let anchorRole = scope === 'diff' ? 'diff' : 'def';
@@ -2784,6 +2795,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                         'config-field',
                         kCls,
                         islColorCls,
+                        canRep ? 'repair-subspec' : '',
                         hasLightPec ? 'light-pec-subspec' : '',
                         isEmpty ? 'empty-subspec' : ''
                     ].filter(Boolean).join(' ');
@@ -2791,41 +2803,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 });
             }
             return highlightSyntaxOutsideSpans(line, cat);
-        }
-
-        function renderIslandInspector(task, showSubspecs = true) {
-            const islands = task.islands || [];
-            if (!islands.length) return '';
-            const renderChip = (pfx, status) => {
-                const icon = status === 'violated' ? '✗' : '✓';
-                return `<span class="prefix-pill ${status}" data-prefix="${escapeHtml(pfx)}" data-status="${status}"><span class="pfx-icon">${icon}</span><span>${escapeHtml(pfx)}</span></span>`;
-            };
-            if (!showSubspecs) {
-                const allChips = [
-                    ...islands.flatMap(isl => (isl.repairPrefixes || []).map(p => ({ p, s: 'violated' }))),
-                    ...islands.flatMap(isl => (isl.protectedPrefixes || []).map(p => ({ p, s: 'intact' })))
-                ].map(item => `
-                    <div class="island-row island-theme-neutral" data-island-id="pfx:${escapeHtml(item.p)}">
-                        <div class="prefix-pills">${renderChip(item.p, item.s)}</div>
-                    </div>
-                `).join('');
-                return `<div class="island-inspector"><div class="pec-header-label">${escapeHtml(texts.prefixesHeaderLabel)}</div><div class="island-rows">${allChips}</div></div>`;
-            }
-            const rowsHtml = islands.map((isl) => {
-                const hasViol = Boolean(isl.repairPrefixes && isl.repairPrefixes.length > 0);
-                const color = !hasViol ? 'gray' : (['blue', 'purple', 'brown'].includes(isl.color) ? isl.color : 'blue');
-                const chips = [
-                    ...(isl.repairPrefixes || []).map(p => renderChip(p, 'violated')),
-                    ...(isl.protectedPrefixes || []).map(p => renderChip(p, 'intact'))
-                ].join('');
-                return `
-                    <div class="island-row island-theme-${color}" data-island-id="${escapeHtml(isl.id)}">
-                        <span class="island-color-swatch ${color}"></span>
-                        <div class="prefix-pills">${chips}</div>
-                    </div>
-                `;
-            }).join('');
-            return `<div class="island-inspector"><div class="pec-header-label">${escapeHtml(texts.pecHeaderLabel)}</div><div class="island-rows">${rowsHtml}</div></div>`;
         }
 
         function renderRouterTabs(task, prefix) {
@@ -2867,7 +2844,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                             <div class="legend-item"><div class="legend-color ${funcCls}"></div><span>${texts.functionalSubspecs}</span></div>
                             ${hasAnyJoint ? `<div class="legend-item"><div class="legend-color joint-level"></div><span>${texts.jointLevelSubspecs}</span></div>` : ''}
                             <div class="legend-item"><div class="legend-color ${emptyCls}"></div><span class="legend-nonrepair-text" data-full="${escapeHtml(texts.emptyLevelSubspecs)}" data-short="${escapeHtml(texts.emptyLevelSubspecsShort)}">${texts.emptyLevelSubspecs}</span></div>
-                        ` : ''}
+                        ` : `
+                            <div class="legend-item"><div class="legend-color control-level"></div><span>${texts.controlConfigObjects}</span></div>
+                        `}
                     </div>
                 </div>
             `;
@@ -2898,14 +2877,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 `;
             }).join('');
 
-            return `${legendHtml}<div class="config-routers-stage"><svg class="joint-connector-svg"></svg><svg class="ref-connector-svg"></svg>${blocks}</div>`;
+            return `${legendHtml}<div class="config-routers-stage"><svg class="joint-connector-svg"></svg><svg class="pinned-group-svg"></svg><svg class="ref-connector-svg"></svg>${blocks}</div>`;
         }
 
-        function renderDiffOption(rawDiff, task, showSubspecs) {
+        function renderDiffOption(rawDiff, task) {
             const cat = categorizeTerms(task.highlights);
             return rawDiff.split('\n').map((rawLine) => {
                 const trimmed = rawLine.trim();
-                if (trimmed === '<br>') return `<div class="diff-line diff-spacer"><br></div>`;
+                if (/^<br\s*\/?>$/i.test(trimmed)) return `<div class="diff-line diff-spacer"><br></div>`;
                 const refMatch = trimmed.match(/^@@\s+(R\d+)\s+Configuration\s+(\d+(?:,\d+)*)\s+@@$/);
                 if (refMatch) {
                     const router = refMatch[1];
@@ -2915,9 +2894,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 let cls = 'diff-line diff-context';
                 if (trimmed.startsWith('-')) cls = 'diff-line diff-removed';
                 else if (trimmed.startsWith('+')) cls = 'diff-line diff-added';
-                // Preserve anchors for the left-hand preview only.
-                const source = showSubspecs && trimmed.startsWith('+') ? ` data-source="${escapeHtml(rawLine)}"` : '';
-                return `<div class="${cls}"${source}>${renderLineWithSubspecs(rawLine, task.objects, false, cat, 'diff')}</div>`;
+                return `<div class="${cls}">${renderLineWithSubspecs(rawLine, task.objects, false, cat, 'diff')}</div>`;
             }).join('');
         }
 
@@ -2928,17 +2905,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             patch: '<svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 3 3 5-6"/></svg>'
         };
 
+        function renderRouteLegend(showSubspecs) {
+            const [propagated, blocked, added, removed, policy] = texts.routeLegend;
+            const key = (tone, label, className = '') => `<span class="${className}">
+                <svg class="link-active-${tone}" width="28" height="11" viewBox="0 0 42 16"
+                     aria-hidden="true" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path class="topo-link-active" d="M2 8H39"/>
+                    <path d="M32 2L39 8L32 14"/>
+                </svg>${label}</span>`;
+            return `<span class="route-legend">
+                ${key('blue', propagated)}
+                ${key('policy', `<span class="no-propagation">${blocked}</span><span class="policy-only">${policy}</span>`)}
+                ${showSubspecs ? key('green', added, 'route-change') + key('red', removed, 'route-change') : ''}
+            </span>`;
+        }
+
         function buildFourPanelHTML(taskIdx, showSubspecs, isReview = false) {
             const task = TASKS[taskIdx];
             const langBundle = task[currentLanguage];
             const prefix = isReview ? `ans${taskIdx}` : `q${taskIdx}`;
 
             const optionsHtml = langBundle.question.options.map((opt) => {
-                const target = showSubspecs ? task.optionSubspecs[opt.id] : '';
-                const diffHtml = renderDiffOption(opt.rawDiff, task, showSubspecs);
+                const diffHtml = renderDiffOption(opt.rawDiff, task);
                 if (!isReview) {
                     return `
-                        <div class="option-item" data-preview-object="${escapeHtml(target)}">
+                        <div class="option-item">
                             <input type="checkbox" id="${opt.id}" name="options" value="${opt.value}">
                             <div class="option-content-wrapper">
                                 <div class="option-diff-content">${diffHtml}</div>
@@ -2949,7 +2940,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     const cls = opt.correct ? 'correct' : 'incorrect';
                     const sym = opt.correct ? '✓' : '✗';
                     return `
-                        <div class="option-item" data-preview-object="${escapeHtml(target)}">
+                        <div class="option-item">
                             <span class="answer-option-checkmark ${cls}">${sym}</span>
                             <div class="option-content-wrapper">
                                 <div class="option-diff-content">${diffHtml}</div>
@@ -2974,11 +2965,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 `;
 
             return `
-                <div class="question-layout" data-task-idx="${taskIdx}" data-active-island="">
+                <div class="question-layout" data-task-idx="${taskIdx}" data-active-prefix="" data-show-subspecs="${showSubspecs ? '1' : '0'}">
                     <div class="section panel-topology">
                         <h2 class="topology-heading">
                             <span class="ph-title">${PANEL_ICONS.network}<span>${texts.networkTopology}</span></span>
-                            ${showSubspecs ? `<button type="button" class="rib-active-obj-badge" onclick="clearPinnedSubspecInLayout(this.closest('.question-layout'))"></button>` : ''}
+                            ${renderRouteLegend(showSubspecs)}
+                            <button type="button" class="rib-active-obj-badge" onclick="clearPinnedSubspecInLayout(this.closest('.question-layout'))"></button>
                         </h2>
                         <div class="panel-body">
                             <div class="topology-image">
@@ -2991,7 +2983,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                         <h2><span class="ph-title">${PANEL_ICONS.target}<span>${texts.networkSpec}</span></span></h2>
                         <div class="panel-body">
                             <div class="specification-text">${langBundle.spec}</div>
-                            ${renderIslandInspector(task, showSubspecs)}
                         </div>
                     </div>
 
@@ -3018,6 +3009,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         let pinnedSubspecField = null;
+        let pinnedTooltipManualPos = null;
+        let isDraggingPinnedTooltip = false;
 
         function shortObjDisplayName(oid) {
             if (!oid) return '';
@@ -3030,7 +3023,125 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             return parts.length >= 3 ? `${parts[0].toUpperCase()}: ${parts[parts.length - 1]}` : oid;
         }
 
-        function applyObjectSymbolicRibToLayout(layoutEl, objId) {
+        const TOPO_LINK_ACTIVE_CLASSES = ['link-active-blue', 'link-active-green', 'link-active-red', 'link-active-policy'];
+        const TOPO_NODE_TONE_CLASSES = ['node-tone-blue', 'node-tone-green', 'node-tone-red', 'node-tone-policy'];
+
+        function syncFixedTopBarFromLayout(layoutEl) {
+            const activeLayout = document.querySelector('#testContent .question-layout');
+            if (!layoutEl || layoutEl !== activeLayout) return;
+            const mainSvg = layoutEl.querySelector('.topo-svg-inline');
+            const fixedSvg = document.querySelector('#fixedTopologyMini .topo-svg-inline');
+            if (!mainSvg || !fixedSvg) return;
+            fixedSvg.setAttribute('class', mainSvg.getAttribute('class') || '');
+            const sel = '.svg-pfx-row, .topo-link-base, .topo-link-dir, .topo-node';
+            const srcList = mainSvg.querySelectorAll(sel);
+            const dstList = fixedSvg.querySelectorAll(sel);
+            if (srcList.length === dstList.length) {
+                for (let i = 0; i < srcList.length; i++) {
+                    const cls = srcList[i].getAttribute('class') || '';
+                    if (dstList[i].getAttribute('class') !== cls) {
+                        dstList[i].setAttribute('class', cls);
+                    }
+                }
+            }
+        }
+
+        function resetTopologyLinkHighlights(topoSvg) {
+            if (!topoSvg) return;
+            topoSvg.classList.remove('has-topo-highlight');
+            topoSvg.querySelectorAll('.topo-link-base').forEach(el => el.classList.remove('link-covered'));
+            topoSvg.querySelectorAll('.topo-link-dir').forEach(el => el.classList.remove(...TOPO_LINK_ACTIVE_CLASSES));
+            topoSvg.querySelectorAll('.topo-node').forEach(el => el.classList.remove('node-host-selected', ...TOPO_NODE_TONE_CLASSES));
+            const hostLayout = topoSvg.closest('.question-layout');
+            if (hostLayout) syncFixedTopBarFromLayout(hostLayout);
+        }
+
+        function applyTopologyLinkHighlights(topoSvg, { dirToneMap = null, activeNodes = null, hostRouter = '' } = {}) {
+            if (!topoSvg) return;
+            resetTopologyLinkHighlights(topoSvg);
+            const dirs = dirToneMap || new Map();
+            const nodes = new Set(activeNodes || []);
+            if (hostRouter) nodes.add(hostRouter);
+            const activeEdges = new Set();
+            const nodeTone = new Map();
+            const toneRank = { policy: 1, blue: 2, green: 3, red: 3 };
+            const bumpNodeTone = (n, tone) => {
+                if (!n) return;
+                nodes.add(n);
+                const prev = nodeTone.get(n);
+                if (!prev || (toneRank[tone] || 0) >= (toneRank[prev] || 0)) {
+                    nodeTone.set(n, tone);
+                }
+            };
+
+            dirs.forEach((tone, dirKey) => {
+                const g = topoSvg.querySelector(`.topo-link-dir[data-dir="${CSS.escape(dirKey)}"]`);
+                if (g) {
+                    g.classList.add(`link-active-${tone}`);
+                    const edge = g.getAttribute('data-edge');
+                    if (edge) activeEdges.add(edge);
+                }
+                const [u, v] = dirKey.split(':');
+                bumpNodeTone(u, tone);
+                bumpNodeTone(v, tone);
+            });
+
+            if (dirs.size === 0 && nodes.size === 0) return;
+
+            topoSvg.classList.add('has-topo-highlight');
+            topoSvg.querySelectorAll('.topo-link-base').forEach(el => {
+                const edge = el.getAttribute('data-edge') || '';
+                if (activeEdges.has(edge)) {
+                    el.classList.add('link-covered');
+                }
+            });
+
+            topoSvg.querySelectorAll('.topo-node').forEach(el => {
+                const n = el.getAttribute('data-node') || '';
+                if (hostRouter && n === hostRouter) {
+                    el.classList.add('node-host-selected');
+                }
+                if (nodeTone.has(n)) {
+                    el.classList.add(`node-tone-${nodeTone.get(n)}`);
+                } else if (nodes.has(n)) {
+                    el.classList.add(hostRouter && n === hostRouter && dirs.size === 0 ? 'node-tone-policy' : 'node-tone-blue');
+                }
+            });
+            const hostLayout = topoSvg.closest('.question-layout');
+            if (hostLayout) syncFixedTopBarFromLayout(hostLayout);
+        }
+
+        function collectRibGroupEdges(groupEls, originEls = []) {
+            const dirToneMap = new Map();
+            const activeNodes = new Set();
+            const rank = { blue: 1, green: 2, red: 2 };
+            const addEdge = (u, v, tone) => {
+                if (!u || !v) return;
+                const key = `${u}:${v}`;
+                const prev = dirToneMap.get(key);
+                if (!prev || (rank[tone] || 0) >= (rank[prev] || 0)) {
+                    dirToneMap.set(key, tone);
+                }
+                activeNodes.add(u);
+                activeNodes.add(v);
+            };
+            const splitHops = (attr) => (attr || '').split(',').map(s => s.trim()).filter(Boolean);
+
+            for (const g of groupEls) {
+                const router = g.getAttribute('data-router') || '';
+                if (!router) continue;
+                for (const u of splitHops(g.getAttribute('data-hops'))) addEdge(u, router, 'blue');
+                for (const u of splitHops(g.getAttribute('data-added-hops'))) addEdge(u, router, 'green');
+                for (const u of splitHops(g.getAttribute('data-deleted-hops'))) addEdge(u, router, 'red');
+            }
+            for (const og of originEls) {
+                const r = og.getAttribute('data-router') || '';
+                if (r) activeNodes.add(r);
+            }
+            return { dirToneMap, activeNodes };
+        }
+
+        function applyObjectSymbolicRibToLayout(layoutEl, objId, displayId = '') {
             if (!layoutEl) return;
             const topoSvg = layoutEl.querySelector('.topo-svg-inline');
             const badge = layoutEl.querySelector('.rib-active-obj-badge');
@@ -3041,88 +3152,171 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             // Reset all per-(router, prefix) rows back to Original Concrete RIB first
             topoSvg.classList.remove('has-active-obj-rib');
             topoSvg.querySelectorAll('.rib-row-concrete').forEach(g => {
-                g.classList.remove('rib-sym-hidden', 'rib-dimmed', 'rib-obj-linked');
+                g.classList.remove('rib-sym-hidden', 'rib-obj-linked');
             });
             topoSvg.querySelectorAll('.rib-row-symbolic').forEach(g => {
-                g.classList.remove('rib-sym-active', 'rib-dimmed', 'rib-obj-linked');
+                g.classList.remove('rib-sym-active', 'rib-obj-linked');
             });
             topoSvg.querySelectorAll('.rib-origin-row').forEach(g => {
-                g.classList.remove('rib-dimmed', 'rib-obj-linked');
+                g.classList.remove('rib-obj-linked');
             });
 
             if (!objId) {
                 layoutEl.removeAttribute('data-pinned-obj-id');
+                layoutEl.removeAttribute('data-pinned-display-id');
                 if (badge) {
                     badge.classList.remove('visible');
                     badge.textContent = '';
                 }
+                if (!layoutEl.getAttribute('data-active-prefix')) {
+                    resetTopologyLinkHighlights(topoSvg);
+                }
+                syncFixedTopBarFromLayout(layoutEl);
                 return;
             }
 
+            layoutEl.setAttribute('data-active-prefix', '');
+            topoSvg.classList.remove('has-active-prefix');
+
+            const isControl = (layoutEl.getAttribute('data-show-subspecs') === '0');
             const meta = task.objects[objId];
             const symTargets = (meta && meta.symbolicRibTargets) || [];
             const linkedTargets = (meta && meta.linkedRibTargets) || [];
-            const hasAnyRibTargets = (symTargets.length + linkedTargets.length) > 0;
+            const origTargets = (meta && meta.originalRibTargets && meta.originalRibTargets.length)
+                ? meta.originalRibTargets
+                : [...symTargets, ...linkedTargets];
+            const hasAnyRibTargets = isControl ? (origTargets.length > 0) : ((symTargets.length + linkedTargets.length) > 0);
+            const badgeId = displayId || objId;
+            const hostRouter = (meta && meta.hostRouter) || '';
             layoutEl.setAttribute('data-pinned-obj-id', objId);
+            layoutEl.setAttribute('data-pinned-display-id', badgeId);
+
+            // Unrelated (free) objects: keep all Original RIB tables normal & undimmed, and highlight only policyLinks + hostRouter
+            if (!hasAnyRibTargets) {
+                if (badge) {
+                    badge.classList.remove('visible');
+                    badge.textContent = '';
+                }
+                const pDirs = new Map(((meta && meta.policyLinks) || []).map(k => [k, 'policy']));
+                applyTopologyLinkHighlights(topoSvg, { dirToneMap: pDirs, hostRouter });
+                syncFixedTopBarFromLayout(layoutEl);
+                return;
+            }
+
             if (badge) {
-                const suffix = !hasAnyRibTargets ? (texts.symbolicRibNoneSuffix || ' (none)') : '';
-                const ribLabel = texts.expectedRibLabel || 'Expected RIB';
-                badge.textContent = `${ribLabel} ← ${shortObjDisplayName(objId)}${suffix}`;
+                const ribLabel = isControl
+                    ? (texts.originalRibLabel || 'Original RIB')
+                    : (texts.expectedRibLabel || 'Expected RIB');
+                badge.textContent = `${ribLabel} ← ${shortObjDisplayName(badgeId)}`;
                 badge.classList.add('visible');
             }
 
-            const symKeySet = new Set(symTargets.map(t => `${t.router}|${t.prefix}`));
-            const objKeySet = new Set();
-            topoSvg.querySelectorAll('.rib-row-symbolic').forEach(g => {
-                if ((g.getAttribute('data-obj') || '') === objId) {
-                    const k = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
-                    objKeySet.add(k);
-                    symKeySet.add(k);
-                }
-            });
-            const linkedKeySet = new Set([
-                ...symKeySet,
-                ...linkedTargets.map(t => `${t.router}|${t.prefix}`)
-            ]);
             topoSvg.classList.add('has-active-obj-rib');
+            const linkedOrigins = [];
+            const activeRibGroups = [];
 
-            topoSvg.querySelectorAll('.rib-origin-row').forEach(g => {
-                const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
-                if (linkedKeySet.has(key)) {
-                    g.classList.add('rib-obj-linked');
+            if (isControl) {
+                const linkedKeySet = new Set(origTargets.map(t => `${t.router}|${t.prefix}`));
+                topoSvg.querySelectorAll('.rib-origin-row').forEach(g => {
+                    const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                    if (linkedKeySet.has(key)) {
+                        g.classList.add('rib-obj-linked');
+                        linkedOrigins.push(g);
+                    }
+                });
+                topoSvg.querySelectorAll('.rib-row-concrete').forEach(g => {
+                    const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                    if (linkedKeySet.has(key)) {
+                        g.classList.add('rib-obj-linked');
+                        activeRibGroups.push(g);
+                    }
+                });
+            } else {
+                const symKeySet = new Set(symTargets.map(t => `${t.router}|${t.prefix}`));
+                const objKeySet = new Set();
+                topoSvg.querySelectorAll('.rib-row-symbolic').forEach(g => {
+                    if ((g.getAttribute('data-obj') || '') === objId) {
+                        const k = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                        objKeySet.add(k);
+                        symKeySet.add(k);
+                    }
+                });
+                const linkedKeySet = new Set([
+                    ...symKeySet,
+                    ...linkedTargets.map(t => `${t.router}|${t.prefix}`)
+                ]);
+
+                topoSvg.querySelectorAll('.rib-origin-row').forEach(g => {
+                    const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                    if (linkedKeySet.has(key)) {
+                        g.classList.add('rib-obj-linked');
+                        linkedOrigins.push(g);
+                    }
+                });
+
+                topoSvg.querySelectorAll('.rib-row-concrete').forEach(g => {
+                    const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                    if (symKeySet.has(key)) {
+                        g.classList.add('rib-sym-hidden');
+                    } else if (linkedKeySet.has(key)) {
+                        g.classList.add('rib-obj-linked');
+                        activeRibGroups.push(g);
+                    }
+                });
+
+                topoSvg.querySelectorAll('.rib-row-symbolic').forEach(g => {
+                    const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
+                    const gObj = g.getAttribute('data-obj') || '';
+                    if (!symKeySet.has(key)) return;
+                    const useThis = objKeySet.has(key) ? (gObj === objId) : (gObj === '');
+                    if (useThis) {
+                        g.classList.add('rib-sym-active', 'rib-obj-linked');
+                        activeRibGroups.push(g);
+                    }
+                });
+            }
+
+            const explicitLinks = isControl
+                ? ((meta && meta.origLinks) || [])
+                : ((meta && meta.specLinks) || []);
+            if (explicitLinks.length > 0) {
+                const dirToneMap = new Map();
+                const activeNodes = new Set();
+                for (const item of explicitLinks) {
+                    if (!item || !item.dir) continue;
+                    dirToneMap.set(item.dir, item.tone || 'blue');
+                    const [u, v] = item.dir.split(':');
+                    if (u) activeNodes.add(u);
+                    if (v) activeNodes.add(v);
+                }
+                for (const og of linkedOrigins) {
+                    const r = og.getAttribute('data-router') || '';
+                    if (r) activeNodes.add(r);
+                }
+                applyTopologyLinkHighlights(topoSvg, { dirToneMap, activeNodes, hostRouter });
+            } else {
+                const { dirToneMap, activeNodes } = collectRibGroupEdges(activeRibGroups, linkedOrigins);
+                if (dirToneMap.size > 0) {
+                    applyTopologyLinkHighlights(topoSvg, { dirToneMap, activeNodes, hostRouter });
                 } else {
-                    g.classList.add('rib-dimmed');
+                    const pDirs = new Map(((meta && meta.policyLinks) || []).map(k => [k, 'policy']));
+                    applyTopologyLinkHighlights(topoSvg, { dirToneMap: pDirs, activeNodes, hostRouter });
                 }
-            });
-
-            topoSvg.querySelectorAll('.rib-row-concrete').forEach(g => {
-                const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
-                if (symKeySet.has(key)) {
-                    g.classList.add('rib-sym-hidden');
-                } else if (linkedKeySet.has(key)) {
-                    g.classList.add('rib-obj-linked');
-                } else {
-                    g.classList.add('rib-dimmed');
-                }
-            });
-
-            topoSvg.querySelectorAll('.rib-row-symbolic').forEach(g => {
-                const key = `${g.getAttribute('data-router') || ''}|${g.getAttribute('data-prefix') || ''}`;
-                const gObj = g.getAttribute('data-obj') || '';
-                if (!symKeySet.has(key)) return;
-                const useThis = objKeySet.has(key) ? (gObj === objId) : (gObj === '');
-                if (useThis) {
-                    g.classList.add('rib-sym-active', 'rib-obj-linked');
-                }
-            });
+            }
+            syncFixedTopBarFromLayout(layoutEl);
         }
 
         function clearPinnedSubspecInLayout(layoutEl) {
             if (pinnedSubspecField && (!layoutEl || !pinnedSubspecField.isConnected || pinnedSubspecField.closest('.question-layout') === layoutEl)) {
                 pinnedSubspecField = null;
+                pinnedTooltipManualPos = null;
+                if (globalTooltip) {
+                    globalTooltip.classList.remove('tooltip-pinned-draggable', 'tooltip-manually-moved', 'tooltip-dragging');
+                }
             }
             const root = layoutEl || document;
-            root.querySelectorAll('.config-field-pinned').forEach(el => el.classList.remove('config-field-pinned'));
+            root.querySelectorAll('.config-field-pinned, .config-field-pinned-group').forEach(el => el.classList.remove('config-field-pinned', 'config-field-pinned-group'));
+            root.querySelectorAll('.pinned-group-svg').forEach(svg => { svg.innerHTML = ''; });
             if (layoutEl) {
                 applyObjectSymbolicRibToLayout(layoutEl, '');
             } else {
@@ -3133,13 +3327,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function syncConfigFieldHighlights(layoutEl) {
             if (!layoutEl) return;
+            if (layoutEl.getAttribute('data-show-subspecs') === '0') return;
             const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
             const task = TASKS[taskIdx];
             if (!task) return;
-            const activeIsland = layoutEl.getAttribute('data-active-island') || '';
-            const activeIslObj = activeIsland ? (task.islands || []).find(isl => isl.id === activeIsland) : null;
-            const activeIsIntactPec = Boolean(activeIslObj && !(activeIslObj.repairPrefixes && activeIslObj.repairPrefixes.length > 0));
-            const jointList = (activeIsland && task.jointRepairs && task.jointRepairs[activeIsland]) ? task.jointRepairs[activeIsland] : [];
+            const jointList = Object.values((task && task.jointRepairs) || {}).flat();
             const objToJoint = {};
             for (const jg of jointList) {
                 for (const oid of (jg.objects || [])) {
@@ -3147,123 +3339,65 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 }
             }
             layoutEl.querySelectorAll('.panel-config .config-field').forEach(el => {
+                if (el.getAttribute('data-new-transparent') === '1') return;
                 const oid = el.getAttribute('data-obj-id');
                 const meta = task.objects[oid];
-                el.classList.remove('empty-subspec', 'light-pec-subspec', 'joint-subspec', 'island-muted', 'island-blue', 'island-purple', 'island-brown', 'island-gray');
+                el.classList.remove('repair-subspec', 'empty-subspec', 'light-pec-subspec', 'joint-subspec', 'island-blue', 'island-purple', 'island-brown', 'island-gray');
                 el.removeAttribute('data-joint-id');
 
                 if (!meta) {
                     el.classList.add('island-gray', 'empty-subspec');
-                    if (activeIsland) el.classList.add('island-muted');
                     return;
                 }
 
                 const baseColorCls = pecColorToClass(meta.islandColor);
                 const lightColorCls = pecColorToClass(meta.lightPecColor || 'blue');
-                const repairsPecs = meta.repairsPecs || [];
-                const protectsPecs = meta.protectsPecs || [];
-                const lightPecIds = meta.lightPecIds || [];
-
-                if (!activeIsland) {
-                    if (meta.canRepair) {
-                        el.classList.add(baseColorCls);
-                    } else if (meta.hasLightPec) {
-                        el.classList.add(lightColorCls, 'light-pec-subspec');
-                    } else if (meta.hasPreserve) {
-                        el.classList.add('island-gray');
-                    } else {
-                        el.classList.add('island-gray', 'empty-subspec');
-                    }
-                    return;
-                }
-
-                if (activeIsIntactPec) {
-                    // Clicking a gray (INTACT) PEC highlights objects protecting it in soft gray, others in ultra-light whisper gray
-                    if (protectsPecs.includes(activeIsland)) {
-                        el.classList.add('island-gray');
-                    } else {
-                        el.classList.add('island-gray', 'empty-subspec', 'island-muted');
-                    }
-                    return;
-                }
-
-                // Clicking a colored (BROKEN) PEC
-                const activeColorCls = pecColorToClass(activeIslObj ? activeIslObj.color : 'blue');
                 if (objToJoint[oid]) {
-                    el.classList.add(activeColorCls, 'joint-subspec');
+                    el.classList.add(baseColorCls, 'joint-subspec');
                     el.setAttribute('data-joint-id', objToJoint[oid].id);
-                } else if (repairsPecs.includes(activeIsland)) {
-                    el.classList.add(activeColorCls);
-                } else if (protectsPecs.includes(activeIsland) || lightPecIds.includes(activeIsland)) {
-                    el.classList.add(activeColorCls, 'light-pec-subspec');
+                } else if (meta.canRepair) {
+                    el.classList.add(baseColorCls, 'repair-subspec');
+                } else if (meta.hasLightPec) {
+                    el.classList.add(lightColorCls, 'light-pec-subspec');
+                } else if (meta.hasPreserve) {
+                    el.classList.add('island-gray');
                 } else {
-                    el.classList.add('island-gray', 'empty-subspec', 'island-muted');
+                    el.classList.add('island-gray', 'empty-subspec');
                 }
             });
         }
 
-        // Apply active Island selection to a .question-layout container (updates Island cards, Concrete RIB SVG, config highlights & joint connectors)
-        function applyIslandSelection(layoutEl, islandIdStr) {
+        // Highlight a single prefix's Original RIB rows & route propagation in Topology only (never touches config subspecs)
+        function applyRibPrefixSelection(layoutEl, prefixStr) {
             if (!layoutEl) return;
-            clearPinnedSubspecInLayout(layoutEl);
-            const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
-            const task = TASKS[taskIdx];
-            if (!task) return;
-
-            const activeIsland = islandIdStr || '';
-            layoutEl.setAttribute('data-active-island', activeIsland);
-
-            // 1. Update Island cards
-            layoutEl.querySelectorAll('.island-row').forEach(row => {
-                const rid = row.getAttribute('data-island-id') || '';
-                row.classList.toggle('active', Boolean(activeIsland) && rid === activeIsland);
-                row.classList.toggle('island-row-dimmed', Boolean(activeIsland) && rid !== activeIsland);
-            });
-
-            // 2. Update Symbolic RIB SVG rows (highlight all prefixes of the selected Island!)
-            const pfxInfoByCidr = {};
-            for (const pe of (task.prefixes || [])) {
-                pfxInfoByCidr[pe.prefix] = pe;
+            const activePfx = prefixStr || '';
+            if (activePfx && layoutEl.getAttribute('data-pinned-obj-id')) {
+                clearPinnedSubspecInLayout(layoutEl);
             }
-            const singlePfxFilter = activeIsland.startsWith('pfx:') ? activeIsland.slice(4) : '';
+            layoutEl.setAttribute('data-active-prefix', activePfx);
+
             const topoSvg = layoutEl.querySelector('.topo-svg-inline');
             if (topoSvg) {
-                topoSvg.classList.toggle('has-active-prefix', Boolean(activeIsland));
+                topoSvg.classList.toggle('has-active-prefix', Boolean(activePfx));
+                const matchedConcrete = [];
+                const matchedOrigins = [];
                 topoSvg.querySelectorAll('.svg-pfx-row').forEach(g => {
                     const rowPfx = g.getAttribute('data-prefix') || '';
-                    const pInfo = pfxInfoByCidr[rowPfx];
-                    g.classList.remove('rib-dimmed', 'rib-active-violated', 'rib-active-intact');
-                    if (activeIsland) {
-                        const matched = singlePfxFilter ? (rowPfx === singlePfxFilter) : Boolean(pInfo && pInfo.islandId === activeIsland);
-                        if (matched && pInfo) {
-                            g.classList.add(pInfo.status === 'violated' ? 'rib-active-violated' : 'rib-active-intact');
-                        } else {
-                            g.classList.add('rib-dimmed');
-                        }
+                    g.classList.remove('rib-obj-linked');
+                    if (activePfx && rowPfx === activePfx) {
+                        g.classList.add('rib-obj-linked');
+                        if (g.classList.contains('rib-row-concrete')) matchedConcrete.push(g);
+                        else if (g.classList.contains('rib-origin-row')) matchedOrigins.push(g);
                     }
                 });
-            }
-
-            // 3. Auto-expand routers holding active joint members (if any)
-            const jointList = (activeIsland && task.jointRepairs && task.jointRepairs[activeIsland]) ? task.jointRepairs[activeIsland] : [];
-            for (const jg of jointList) {
-                for (const oid of (jg.objects || [])) {
-                    const rPrefix = oid.split(':')[0].toUpperCase();
-                    const sec = layoutEl.querySelector(`.config-collapsible[data-router="${rPrefix}"]`);
-                    if (sec) {
-                        const c = sec.querySelector('.config-content');
-                        if (c && !c.classList.contains('expanded')) {
-                            setRouterBlockExpanded(c.id, true);
-                        }
-                    }
+                if (activePfx) {
+                    const { dirToneMap, activeNodes } = collectRibGroupEdges(matchedConcrete, matchedOrigins);
+                    applyTopologyLinkHighlights(topoSvg, { dirToneMap, activeNodes });
+                } else if (!layoutEl.getAttribute('data-pinned-obj-id')) {
+                    resetTopologyLinkHighlights(topoSvg);
                 }
+                syncFixedTopBarFromLayout(layoutEl);
             }
-
-            // 4. Update config-field highlight classes in the left Configuration panel
-            syncConfigFieldHighlights(layoutEl);
-
-            // 5. Redraw SVG dashed curves for any active multi-object Joint Functional Subspecification
-            requestAnimationFrame(() => drawJointConnectors(layoutEl));
         }
 
         function drawJointConnectors(layoutEl) {
@@ -3273,16 +3407,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             if (!stage || !svg) return;
             svg.innerHTML = '';
 
-            const activeKey = layoutEl.getAttribute('data-active-island') || '';
             const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
             const task = TASKS[taskIdx];
-            if (!activeKey || !task || !task.jointRepairs || !task.jointRepairs[activeKey]) return;
+            const allJoints = Object.values((task && task.jointRepairs) || {}).flat();
+            if (!allJoints.length) return;
 
             const stageRect = stage.getBoundingClientRect();
             if (stageRect.width <= 0) return;
 
             const ns = 'http://www.w3.org/2000/svg';
-            task.jointRepairs[activeKey].forEach((jg, gIdx) => {
+            allJoints.forEach((jg, gIdx) => {
                 const anchors = [];
                 for (const oid of (jg.objects || [])) {
                     const el = stage.querySelector(`.config-field[data-obj-id="${CSS.escape(oid)}"]`);
@@ -3327,13 +3461,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
             const oid = field.getAttribute('data-obj-id');
             const scope = field.getAttribute('data-scope') || 'config';
-            const activeIsland = layoutEl.getAttribute('data-active-island') || '';
             const langKey = (currentLanguage === 'zh') ? 'zh' : 'en';
 
-            if (scope === 'config' && activeIsland) {
+            if (scope === 'config') {
                 const jointId = field.getAttribute('data-joint-id');
-                if (jointId && task.jointRepairs && task.jointRepairs[activeIsland]) {
-                    const jg = task.jointRepairs[activeIsland].find(g => g.id === jointId);
+                if (jointId && task.jointRepairs) {
+                    const allJoints = Object.values(task.jointRepairs).flat();
+                    const jg = allJoints.find(g => g.id === jointId);
                     if (jg) return { transHtml: jg[langKey], formula: jg.formula };
                 }
             }
@@ -3341,17 +3475,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const meta = task.objects[oid];
             if (!meta) return null;
             return { transHtml: meta.full[langKey], formula: meta.full.formula };
-        }
-
-        function syncPrefixPillWidths(root = document) {
-            root.querySelectorAll('.island-inspector').forEach(insp => {
-                const pills = insp.querySelectorAll('.prefix-pill');
-                if (!pills.length) return;
-                insp.style.removeProperty('--pfx-pill-w');
-                let maxW = 0;
-                pills.forEach(p => { maxW = Math.max(maxW, p.getBoundingClientRect().width); });
-                if (maxW > 0) insp.style.setProperty('--pfx-pill-w', `${Math.ceil(maxW + 8)}px`);
-            });
         }
 
         let legendResizeObserver = null;
@@ -3387,8 +3510,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function showQuestion(index) {
-            endOptionHover();
-            optionField = null;
             clearPinnedSubspecInLayout(null);
             if (index >= TASKS.length) {
                 showCompletionScreen();
@@ -3402,16 +3523,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             document.getElementById('testContent').innerHTML = buildFourPanelHTML(index, showSubspecs, false);
 
             const task = TASKS[index];
-            document.getElementById('fixedTopologyMini').innerHTML = task.svgMini;
-            document.getElementById('fixedQuestionInstruction').innerHTML = task[currentLanguage].question.text;
+            document.getElementById('fixedTopologyMini').innerHTML = task.svgFull;
 
-            // Default to no Island selected (both Islands shown in their Blue & Purple colors)
             const layoutEl = document.querySelector('#testContent .question-layout');
-            applyIslandSelection(layoutEl, '');
+            applyRibPrefixSelection(layoutEl, '');
+            syncConfigFieldHighlights(layoutEl);
             observeConfigLegends(layoutEl || document);
             requestAnimationFrame(() => {
-                syncPrefixPillWidths(layoutEl || document);
                 syncConfigLegends(layoutEl || document);
+                drawJointConnectors(layoutEl);
             });
 
             questionStartTime = Date.now();
@@ -3436,17 +3556,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const content = document.getElementById(blockId);
             if (!content) return;
             const exp = !content.classList.contains('expanded');
+            setRouterBlockExpanded(blockId, exp);
             if (!exp && pinnedSubspecField && content.contains(pinnedSubspecField)) {
                 hideTooltip(true);
             } else {
                 hideTooltip();
             }
-            setRouterBlockExpanded(blockId, exp);
             const layoutEl = content.closest('.question-layout');
-            if (layoutEl) requestAnimationFrame(() => drawJointConnectors(layoutEl));
+            if (layoutEl) requestAnimationFrame(() => {
+                drawJointConnectors(layoutEl);
+                refreshPinnedDefGroupBoxes(layoutEl);
+            });
         }
 
         function clearOptionDiffPreview(layoutEl) {
+            if (pinnedSubspecField && pinnedSubspecField.closest('.config-line-added-display')) {
+                clearPinnedSubspecInLayout(layoutEl);
+            }
             const root = layoutEl || document;
             root.querySelectorAll('.option-item.option-preview-active').forEach(el => el.classList.remove('option-preview-active'));
             root.querySelectorAll('.config-reference[data-active]').forEach(el => el.removeAttribute('data-active'));
@@ -3457,18 +3583,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             if (layoutEl) syncConfigFieldHighlights(layoutEl);
         }
 
-        let optionTimer;
-        let hoverPreview = null;
-        let optionField = null;
+        function routeMapToPolicyLink(rmName) {
+            if (!rmName) return '';
+            const mIn = rmName.match(/^(R\d+)_IN_FROM_([A-Z0-9]+)$/i);
+            if (mIn) return `${mIn[2].toUpperCase()}:${mIn[1].toUpperCase()}`;
+            const mOut = rmName.match(/^(R\d+)_OUT_TO_([A-Z0-9]+)$/i);
+            if (mOut) return `${mOut[1].toUpperCase()}:${mOut[2].toUpperCase()}`;
+            return '';
+        }
 
-        function previewTarget(item) {
-            const oid = item.dataset.previewObject;
-            if (!oid) return null;
-            const panel = item.closest('.question-layout').querySelector('.panel-config');
-            const selector = `.config-field[data-obj-id="${CSS.escape(oid)}"]`;
-            // In a replacement, explain the original reference, not its new alias.
-            return panel.querySelector(`.config-line-highlighted ${selector}`)
-                || panel.querySelector(`.config-line:not(.config-line-added-display) ${selector}`);
+        function parseConfigLineObjectToken(plainBody, rLower) {
+            if (!plainBody || !rLower) return null;
+            let m = plainBody.match(/^(\s*route-map\s+)(\S+)/);
+            if (m) return { role: 'def', kind: 'route_map', name: m[2], defId: `${rLower}:route_map:${m[2]}`, prefixRe: /^(\s*route-map\s+)(\S+)/ };
+            m = plainBody.match(/^(\s*ip\s+prefix-list\s+)(\S+)/);
+            if (m) return { role: 'def', kind: 'prefix_list', name: m[2], defId: `${rLower}:prefix_list:${m[2]}`, prefixRe: /^(\s*ip\s+prefix-list\s+)(\S+)/ };
+            m = plainBody.match(/^(\s*ip\s+community-list\s+(?:(?:expanded|standard)\s+)?)(\S+)/);
+            if (m) return { role: 'def', kind: 'community_list', name: m[2], defId: `${rLower}:community_list:${m[2]}`, prefixRe: /^(\s*ip\s+community-list\s+(?:(?:expanded|standard)\s+)?)(\S+)/ };
+            m = plainBody.match(/^(\s*match\s+ip\s+address\s+prefix-list\s+)(\S+)/);
+            if (m) return { role: 'ref', kind: 'prefix_list', name: m[2], defId: `${rLower}:prefix_list:${m[2]}`, prefixRe: /^(\s*match\s+ip\s+address\s+prefix-list\s+)(\S+)/ };
+            m = plainBody.match(/^(\s*match\s+community\s+)(\S+)/);
+            if (m) return { role: 'ref', kind: 'community_list', name: m[2], defId: `${rLower}:community_list:${m[2]}`, prefixRe: /^(\s*match\s+community\s+)(\S+)/ };
+            return null;
         }
 
         function showOptionDiffPreview(optItem, scroll = false) {
@@ -3476,7 +3612,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             hideTooltip(true);
             clearOptionDiffPreview(layoutEl);
             const diffBox = optItem.querySelector('.option-diff-content');
-            if (!diffBox) return;
+            if (!diffBox || !layoutEl) return;
 
             const hunks = [];
             let curHunk = null;
@@ -3508,6 +3644,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             optItem.classList.add('option-preview-active');
             hunks.forEach(h => h.refEl.setAttribute('data-active', '1'));
 
+            const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
+            const task = TASKS[taskIdx];
+            const showSubspecs = (layoutEl.getAttribute('data-show-subspecs') !== '0');
+            const cat = categorizeTerms(task ? task.highlights : []);
+
             // Expand all routers referenced by this option (and collapse unreferenced routers)
             const touchedRouters = [...new Set(hunks.map(h => h.router))];
             layoutEl.querySelectorAll('.panel-config .config-collapsible').forEach(sec => {
@@ -3517,22 +3658,140 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 if (content) setRouterBlockExpanded(content.id, shouldExpand);
             });
 
-            const task = TASKS[layoutEl.dataset.taskIdx];
-            const cat = categorizeTerms(task.highlights);
+            const origMapsByRouter = new Map();
+            for (const rName of touchedRouters) {
+                const sec = layoutEl.querySelector(`.panel-config .config-collapsible[data-router="${rName}"]`);
+                if (!sec) continue;
+                const m = new Map();
+                sec.querySelectorAll('.config-line:not(.config-line-added-display)').forEach(lineEl => {
+                    const lno = parseInt(lineEl.getAttribute('data-line') || '0', 10);
+                    if (lno > 0) m.set(lno, lineEl);
+                });
+                origMapsByRouter.set(rName, m);
+            }
+
+            const getOrigLinePlain = (origEl) => {
+                if (!origEl) return '';
+                const clone = origEl.cloneNode(true);
+                const ns = clone.querySelector('.config-line-number');
+                if (ns) ns.remove();
+                return (clone.textContent || '').replace(/^\s/, '');
+            };
+
+            const findInitialRouteMap = (origMap, startLine, rLower) => {
+                let rm = '';
+                for (let lno = 1; lno <= startLine; lno++) {
+                    const el = origMap.get(lno);
+                    if (!el) continue;
+                    const plain = getOrigLinePlain(el);
+                    const tok = parseConfigLineObjectToken(plain, rLower);
+                    if (tok && tok.role === 'def') {
+                        rm = (tok.kind === 'route_map') ? tok.name : '';
+                    } else if (/^\s*!!!/.test(plain)) {
+                        rm = '';
+                    }
+                }
+                return rm;
+            };
+
+            // Pass 1: Analyze all hunks to detect existing objects, new objects, and call-site replacement inheritance
+            const addedLineMeta = new Map();
+            const defInheritedSources = new Map();
+            const defUnreplacedRefCount = new Map();
+            const newDefAllRefRms = new Map();
+
+            for (const hunk of hunks) {
+                const rLower = hunk.router.toLowerCase();
+                const origMap = origMapsByRouter.get(hunk.router) || new Map();
+                let curOrig = hunk.startLine;
+                let curRm = findInitialRouteMap(origMap, hunk.startLine, rLower);
+                let pendingRemovedRefs = { prefix_list: [], community_list: [] };
+
+                for (const dl of hunk.lines) {
+                    const rawTxt = dl.textContent || '';
+                    if (!rawTxt.trim()) continue;
+                    const isAdded = dl.classList.contains('diff-added');
+                    const isRemoved = dl.classList.contains('diff-removed');
+                    const bodyPlain = isAdded
+                        ? rawTxt.replace(/^\s*\+ ?/, '')
+                        : (isRemoved ? rawTxt.replace(/^\s*- ?/, '') : rawTxt.replace(/^ {0,2}/, ''));
+
+                    let origEl = null;
+                    if (!isAdded) {
+                        const dlTrim = bodyPlain.trim();
+                        while (curOrig < hunk.endLine) {
+                            const cand = origMap.get(curOrig);
+                            if (!cand) break;
+                            const candTrim = getOrigLinePlain(cand).trim();
+                            if (candTrim === '!' && dlTrim !== '!') {
+                                pendingRemovedRefs = { prefix_list: [], community_list: [] };
+                                curOrig++;
+                            } else {
+                                break;
+                            }
+                        }
+                        origEl = origMap.get(curOrig) || null;
+                        curOrig++;
+                    }
+
+                    const tok = parseConfigLineObjectToken(bodyPlain, rLower);
+                    if (tok && tok.role === 'def') {
+                        curRm = (tok.kind === 'route_map') ? tok.name : '';
+                        pendingRemovedRefs = { prefix_list: [], community_list: [] };
+                    } else if (bodyPlain.trim() === '!' || /^\s*!!!/.test(bodyPlain)) {
+                        if (/^\s*!!!/.test(bodyPlain)) curRm = '';
+                        pendingRemovedRefs = { prefix_list: [], community_list: [] };
+                    }
+
+                    if (isRemoved && tok && tok.role === 'ref') {
+                        const origRefField = origEl ? origEl.querySelector('.config-field[data-anchor-role="ref"]') : null;
+                        const replacedObjId = (origRefField && origRefField.getAttribute('data-obj-id'))
+                            || ((curRm && task && task.objects && task.objects[`${tok.defId}@${curRm}`]) ? `${tok.defId}@${curRm}` : tok.defId);
+                        if (pendingRemovedRefs[tok.kind]) {
+                            pendingRemovedRefs[tok.kind].push({ defId: tok.defId, objId: replacedObjId, rmName: curRm });
+                        }
+                    } else if (isAdded && tok) {
+                        const metaEntry = { ...tok, router: hunk.router, rLower, rmName: curRm, inheritedObjId: '' };
+                        addedLineMeta.set(dl, metaEntry);
+                        if (tok.role === 'ref') {
+                            if (curRm) {
+                                if (!newDefAllRefRms.has(tok.defId)) newDefAllRefRms.set(tok.defId, new Set());
+                                newDefAllRefRms.get(tok.defId).add(curRm);
+                            }
+                            const queue = pendingRemovedRefs[tok.kind];
+                            if (queue && queue.length > 0) {
+                                const replaced = queue.shift();
+                                metaEntry.inheritedObjId = replaced.objId;
+                                if (!defInheritedSources.has(tok.defId)) defInheritedSources.set(tok.defId, new Set());
+                                defInheritedSources.get(tok.defId).add(replaced.objId);
+                            } else {
+                                defUnreplacedRefCount.set(tok.defId, (defUnreplacedRefCount.get(tok.defId) || 0) + 1);
+                            }
+                        }
+                    }
+                }
+            }
+
+            const newDefInheritedObjId = new Map();
+            for (const [defId, srcSet] of defInheritedSources.entries()) {
+                const isNewDef = !(task && task.objects && task.objects[defId]);
+                if (isNewDef && srcSet.size === 1 && (defUnreplacedRefCount.get(defId) || 0) === 0) {
+                    const [soleSrc] = Array.from(srcSet);
+                    newDefInheritedObjId.set(defId, soleSrc);
+                }
+            }
+
             let firstHighlightedEl = null;
             const recordFirst = (el) => {
                 if (!firstHighlightedEl && el) firstHighlightedEl = el;
             };
 
+            // Pass 2: Inject added lines with interactive .config-field tokens & highlight context/removed lines
             for (const hunk of hunks) {
                 const section = layoutEl.querySelector(`.panel-config .config-collapsible[data-router="${hunk.router}"]`);
                 if (!section) continue;
 
-                const origMap = new Map();
-                section.querySelectorAll('.config-line:not(.config-line-added-display)').forEach(lineEl => {
-                    const lno = parseInt(lineEl.getAttribute('data-line') || '0', 10);
-                    if (lno > 0) origMap.set(lno, lineEl);
-                });
+                const origMap = origMapsByRouter.get(hunk.router) || new Map();
 
                 const formatAddedGutter = (lineNo) => {
                     let leadSpaces = '';
@@ -3550,34 +3809,86 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 };
 
                 const createAddedDisplayEl = (diffLineEl, displayLineNo) => {
-                    const source = diffLineEl.dataset.source;
-                    const bodyHtml = source
-                        ? renderLineWithSubspecs(source.replace(/^\s*\+ ?/, ''), task.objects, true, cat, 'config')
-                        : diffLineEl.innerHTML.replace(/^\s*\+ ?/, '');
+                    const info = addedLineMeta.get(diffLineEl);
+                    let bodyHtml = diffLineEl.innerHTML.replace(/^\s*\+ ?/, '');
+                    if (info) {
+                        const objs = (task && task.objects) || {};
+                        let resolvedObjId = '';
+                        let displayId = '';
+                        let isNewTransparent = false;
+
+                        if (info.inheritedObjId) {
+                            resolvedObjId = info.inheritedObjId;
+                            displayId = info.rmName ? `${info.defId}@${info.rmName}` : info.defId;
+                        } else if (info.role === 'def' && newDefInheritedObjId.has(info.defId)) {
+                            resolvedObjId = newDefInheritedObjId.get(info.defId);
+                            displayId = info.defId;
+                        } else if (info.role === 'def' && objs[info.defId]) {
+                            resolvedObjId = info.defId;
+                            displayId = info.defId;
+                        } else if (info.role === 'ref') {
+                            const refKey = (info.rmName && objs[`${info.defId}@${info.rmName}`])
+                                ? `${info.defId}@${info.rmName}`
+                                : (objs[info.defId] ? info.defId : '');
+                            if (refKey) {
+                                resolvedObjId = refKey;
+                                displayId = info.rmName ? `${info.defId}@${info.rmName}` : info.defId;
+                            } else {
+                                resolvedObjId = info.rmName ? `${info.defId}@${info.rmName}` : info.defId;
+                                displayId = resolvedObjId;
+                                isNewTransparent = true;
+                            }
+                        } else {
+                            resolvedObjId = info.defId;
+                            displayId = info.defId;
+                            isNewTransparent = true;
+                        }
+
+                        const rawAfterPlus = (diffLineEl.textContent || '').replace(/^\s*\+ ?/, '');
+                        const m = rawAfterPlus.match(info.prefixRe);
+                        if (m) {
+                            const lead = m[1];
+                            const tokName = m[2];
+                            const rest = rawAfterPlus.slice(m[0].length);
+                            const kCls = kindClassForObjId(info.defId);
+                            const cls = isNewTransparent
+                                ? ['config-field', kCls, 'new-transparent-obj']
+                                : (!showSubspecs ? ['config-field', kCls, 'control-obj'] : ['config-field', kCls]);
+                            let extraAttrs = '';
+                            if (isNewTransparent) {
+                                const rmList = info.role === 'ref'
+                                    ? (info.rmName ? [info.rmName] : [])
+                                    : Array.from(newDefAllRefRms.get(info.defId) || []);
+                                const pLinks = [...new Set(rmList.map(routeMapToPolicyLink).filter(Boolean))];
+                                extraAttrs = ` data-new-transparent="1" data-host-router="${escapeHtml(info.router)}" data-policy-links="${escapeHtml(pLinks.join(','))}"`;
+                            }
+                            const spanHtml = `<span class="${cls.filter(Boolean).join(' ')}" data-obj-id="${escapeHtml(resolvedObjId)}" data-def-id="${escapeHtml(info.defId)}" data-display-id="${escapeHtml(displayId)}" data-anchor-role="${info.role}" data-scope="config"${extraAttrs}>${escapeHtml(tokName)}</span>`;
+                            bodyHtml = highlightSyntaxOutsideSpans(escapeHtml(lead) + spanHtml + escapeHtml(rest), cat);
+                        }
+                    }
                     const el = document.createElement('span');
                     el.className = 'config-line config-line-added-display';
                     el.setAttribute('data-line', String(displayLineNo));
                     el.innerHTML = formatAddedGutter(displayLineNo) + bodyHtml;
-                    const plainBody = (diffLineEl.textContent || '').replace(/^\s*\+ ?/, '').trim();
-                    const roleForAdded = /^match\b/i.test(plainBody) ? 'ref' : 'def';
-                    el.querySelectorAll('.config-field').forEach(cf => {
-                        cf.setAttribute('data-scope', 'config');
-                        cf.setAttribute('data-anchor-role', roleForAdded);
-                    });
                     return el;
                 };
 
                 let curOrig = hunk.startLine;
-                let lastAnchorEl = null;
+                const isPureInsertAfter = !hunk.lines.some(
+                    dl => Boolean((dl.textContent || '').trim()) && !dl.classList.contains('diff-added')
+                );
+                let lastAnchorEl = isPureInsertAfter ? (origMap.get(hunk.endLine) || null) : null;
 
                 for (const dl of hunk.lines) {
                     const txt = (dl.textContent || '').trim();
                     if (!txt) continue;
 
                     if (dl.classList.contains('diff-added')) {
-                        const dispNo = lastAnchorEl
-                            ? Math.min(hunk.endLine, Math.max(hunk.startLine, curOrig - 1))
-                            : hunk.startLine;
+                        const dispNo = isPureInsertAfter
+                            ? hunk.endLine
+                            : (lastAnchorEl
+                                ? Math.min(hunk.endLine, Math.max(hunk.startLine, curOrig - 1))
+                                : hunk.startLine);
                         const addedEl = createAddedDisplayEl(dl, dispNo);
                         if (lastAnchorEl && lastAnchorEl.parentNode) {
                             lastAnchorEl.parentNode.insertBefore(addedEl, lastAnchorEl.nextSibling);
@@ -3626,80 +3937,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
             syncConfigFieldHighlights(layoutEl);
             requestAnimationFrame(() => drawJointConnectors(layoutEl));
-            optionField = previewTarget(optItem);
-            const anchor = optionField || firstHighlightedEl;
-            if (scroll && anchor) {
-                const r = anchor.getBoundingClientRect();
+            if (scroll && firstHighlightedEl) {
+                const r = firstHighlightedEl.getBoundingClientRect();
                 if (r.top < 70 || r.bottom > window.innerHeight - 40) {
-                    anchor.scrollIntoView({ block: 'center' });
+                    firstHighlightedEl.scrollIntoView({ block: 'center' });
                 }
             }
-            if (optionField && !hoverPreview) renderTooltipForField(optionField, false);
-        }
-
-        function startOptionHover(item) {
-            const layout = item.closest('.question-layout');
-            const previous = layout.querySelector('.option-preview-active');
-            if (previous === item || !item.dataset.previewObject) return;
-            const expanded = Array.from(layout.querySelectorAll('.config-content.expanded'), el => el.id);
-            const panel = layout.querySelector('.panel-config');
-            const stage = panel.querySelector('.config-routers-stage');
-            const bounds = panel.getBoundingClientRect();
-            const top = stage.getBoundingClientRect().top;
-            panel.style.height = `${bounds.height}px`;
-            panel.style.setProperty('--preview-height', `${Math.max(100, Math.min(bounds.bottom, window.innerHeight) - top - 16)}px`);
-            panel.classList.add('previewing-option');
-            hoverPreview = {item, previous, expanded, panel};
-            showOptionDiffPreview(item);
-            if (optionField) {
-                const rect = optionField.getBoundingClientRect();
-                const middle = (Math.max(60, top) + Math.min(window.innerHeight, top + stage.clientHeight)) / 2;
-                stage.scrollTop += (rect.top + rect.bottom) / 2 - middle;
-                renderTooltipForField(optionField, false);
-            }
-        }
-
-        function releaseOptionPanel() {
-            const {panel} = hoverPreview;
-            panel.classList.remove('previewing-option');
-            panel.style.removeProperty('--preview-height');
-            panel.style.removeProperty('height');
-            hoverPreview = null;
-        }
-
-        function endOptionHover() {
-            clearTimeout(optionTimer);
-            if (!hoverPreview) return;
-            const {item, previous, expanded} = hoverPreview;
-            releaseOptionPanel();
-            if (!item.isConnected) return;
-            const layout = item.closest('.question-layout');
-            optionField = null;
-            if (previous) {
-                showOptionDiffPreview(previous);
-            } else {
-                clearOptionDiffPreview(layout);
-                hideTooltip(true);
-            }
-            layout.querySelectorAll('.config-content').forEach(el => setRouterBlockExpanded(el.id, expanded.includes(el.id)));
-            if (pinnedSubspecField && layout.dataset.pinnedObjId) {
-                const oid = CSS.escape(layout.dataset.pinnedObjId);
-                pinnedSubspecField = pinnedSubspecField.isConnected ? pinnedSubspecField
-                    : layout.querySelector(`.panel-config .config-field[data-obj-id="${oid}"]`);
-                if (pinnedSubspecField) {
-                    pinnedSubspecField.classList.add('config-field-pinned');
-                    renderTooltipForField(pinnedSubspecField, false);
-                }
-            }
-            requestAnimationFrame(() => drawJointConnectors(layout));
         }
 
         function toggleOptionDiffPreview(item) {
-            clearTimeout(optionTimer);
             const layout = item.closest('.question-layout');
-            const unpin = item.classList.contains('option-preview-active') && !hoverPreview;
-            if (hoverPreview) releaseOptionPanel();
-            optionField = null;
+            const unpin = item.classList.contains('option-preview-active');
             clearPinnedSubspecInLayout(layout);
             if (unpin) {
                 clearOptionDiffPreview(layout);
@@ -3710,31 +3958,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         document.addEventListener('mouseover', e => {
-            const item = e.target.closest('.option-item');
-            if (item) {
-                if (!item.dataset.previewObject || item.contains(e.relatedTarget)) return;
-                clearTimeout(optionTimer);
-                optionTimer = setTimeout(() => {
-                    if (item.isConnected) startOptionHover(item);
-                }, 170);
-                return;
-            }
+            if (isDraggingPinnedTooltip) return;
             const field = e.target.closest('.config-field');
             if (field && field !== currentHoveredField) renderTooltipForField(field, false);
         });
 
         document.addEventListener('mouseout', e => {
-            const item = e.target.closest('.option-item');
-            if (item) {
-                if (!item.contains(e.relatedTarget)) endOptionHover();
-                return;
-            }
+            if (isDraggingPinnedTooltip) return;
             const field = e.target.closest('.config-field');
             if (field && !field.contains(e.relatedTarget)) hideTooltip();
         });
 
         // Clicking an option pins the preview. Only its checkbox changes the answer.
         document.addEventListener('click', (e) => {
+            if (isDraggingPinnedTooltip) return;
             if (e.target.closest('input[type="checkbox"]')) {
                 return;
             }
@@ -3745,56 +3982,49 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 e.stopPropagation();
                 const layoutEl = subspecField.closest('.question-layout');
                 if (!layoutEl) return;
+                const isNewTransparent = (subspecField.getAttribute('data-new-transparent') === '1');
                 const oid = subspecField.getAttribute('data-obj-id') || '';
-                const curPinnedOid = layoutEl.getAttribute('data-pinned-obj-id') || '';
+                const dispId = subspecField.getAttribute('data-display-id') || oid;
+                const curPinnedDispId = layoutEl.getAttribute('data-pinned-display-id') || layoutEl.getAttribute('data-pinned-obj-id') || '';
                 const wasSamePinned = (pinnedSubspecField === subspecField)
-                    || (curPinnedOid === oid && (!pinnedSubspecField || pinnedSubspecField.getAttribute('data-scope') === subspecField.getAttribute('data-scope')));
+                    || (curPinnedDispId === dispId && (!pinnedSubspecField || pinnedSubspecField.getAttribute('data-scope') === subspecField.getAttribute('data-scope')));
                 if (wasSamePinned) {
                     clearPinnedSubspecInLayout(layoutEl);
                     return;
                 }
-                // Clear any active PEC row highlight so the object's Symbolic RIB diff displays cleanly
-                if (layoutEl.getAttribute('data-active-island')) {
-                    applyIslandSelection(layoutEl, '');
-                } else {
-                    clearPinnedSubspecInLayout(layoutEl);
+                // Clear any active RIB prefix highlight & previous pin so the object's RIB displays cleanly
+                if (layoutEl.getAttribute('data-active-prefix')) {
+                    applyRibPrefixSelection(layoutEl, '');
                 }
+                clearPinnedSubspecInLayout(layoutEl);
                 pinnedSubspecField = subspecField;
-                subspecField.classList.add('config-field-pinned');
-                applyObjectSymbolicRibToLayout(layoutEl, oid);
-                renderTooltipForField(subspecField, false);
-                return;
-            }
-
-            const islandRow = e.target.closest('.island-row');
-            if (islandRow) {
-                e.preventDefault();
-                const layoutEl = islandRow.closest('.question-layout');
-                if (!layoutEl) return;
-                const clicked = islandRow.getAttribute('data-island-id') || '';
-                const current = layoutEl.getAttribute('data-active-island') || '';
-                applyIslandSelection(layoutEl, clicked === current ? '' : clicked);
+                applyPinnedFieldHighlight(subspecField);
+                if (isNewTransparent) {
+                    layoutEl.setAttribute('data-pinned-obj-id', dispId);
+                    layoutEl.setAttribute('data-pinned-display-id', dispId);
+                    const topoSvg = layoutEl.querySelector('.topo-svg-inline');
+                    if (topoSvg) {
+                        const pLinks = (subspecField.getAttribute('data-policy-links') || '').split(',').map(s => s.trim()).filter(Boolean);
+                        const hRouter = subspecField.getAttribute('data-host-router') || '';
+                        const pDirs = new Map(pLinks.map(k => [k, 'policy']));
+                        applyTopologyLinkHighlights(topoSvg, { dirToneMap: pDirs, hostRouter: hRouter });
+                    }
+                    renderTooltipForField(subspecField, false);
+                } else {
+                    applyObjectSymbolicRibToLayout(layoutEl, oid, dispId);
+                    renderTooltipForField(subspecField, false);
+                }
                 return;
             }
 
             const svgRow = e.target.closest('.svg-pfx-row');
             if (svgRow) {
-                const layoutEl = svgRow.closest('.question-layout');
+                const layoutEl = svgRow.closest('.question-layout') || document.querySelector('#testContent .question-layout');
                 if (!layoutEl) return;
-                const taskIdx = parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10);
-                const task = TASKS[taskIdx];
                 const rowPfx = svgRow.getAttribute('data-prefix') || '';
-                const hasPecSwatches = Boolean(layoutEl.querySelector('.island-color-swatch'));
-                let clickedIsland = '';
-                if (!hasPecSwatches) {
-                    clickedIsland = rowPfx ? `pfx:${rowPfx}` : '';
-                } else {
-                    const pEntry = (task && task.prefixes || []).find(p => p.prefix === rowPfx);
-                    clickedIsland = pEntry ? (pEntry.islandId || '') : '';
-                }
-                if (!clickedIsland) return;
-                const current = layoutEl.getAttribute('data-active-island') || '';
-                applyIslandSelection(layoutEl, clickedIsland === current ? '' : clickedIsland);
+                if (!rowPfx) return;
+                const current = layoutEl.getAttribute('data-active-prefix') || '';
+                applyRibPrefixSelection(layoutEl, rowPfx === current ? '' : rowPfx);
                 return;
             }
 
@@ -3808,19 +4038,73 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             }
 
             // Clicking blank background outside interactive controls restores Original Concrete RIB
-            if (!e.target.closest('button, input, textarea, a, .rib-active-obj-badge')) {
+            if (!e.target.closest('button, input, textarea, a, .rib-active-obj-badge, .svg-pfx-row, .tooltip')) {
                 const layoutEl = e.target.closest('.question-layout');
                 if (layoutEl && layoutEl.getAttribute('data-pinned-obj-id')) {
                     clearPinnedSubspecInLayout(layoutEl);
                 }
+                if (layoutEl && layoutEl.getAttribute('data-active-prefix')) {
+                    applyRibPrefixSelection(layoutEl, '');
+                }
             }
         });
+
+        function applyManualTooltipPos(tp, pos) {
+            if (!tp || !pos) return;
+            const MARGIN = 8;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const tpW = tp.offsetWidth || 0;
+            const tpH = tp.offsetHeight || 0;
+            const left = Math.max(MARGIN, Math.min(pos.left, Math.max(MARGIN, vw - tpW - MARGIN)));
+            const top = Math.max(MARGIN, Math.min(pos.top, Math.max(MARGIN, vh - tpH - MARGIN)));
+            tp.style.left = `${Math.round(left)}px`;
+            tp.style.top = `${Math.round(top)}px`;
+            tp.classList.add('tooltip-manually-moved');
+        }
 
         // Hover Tooltip Delegation (highlights same-object clauses + joint partner objects & dashed arc)
         function ensureTooltip() {
             if (!globalTooltip) {
                 globalTooltip = document.createElement('div');
                 globalTooltip.className = 'tooltip';
+                globalTooltip.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0) return;
+                    if (!globalTooltip.classList.contains('tooltip-pinned-draggable')) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const rect = globalTooltip.getBoundingClientRect();
+                    const startX = e.clientX;
+                    const startY = e.clientY;
+                    const origLeft = rect.left;
+                    const origTop = rect.top;
+                    let moved = false;
+                    isDraggingPinnedTooltip = true;
+                    globalTooltip.classList.add('tooltip-dragging');
+
+                    const onMove = (ev) => {
+                        const dx = ev.clientX - startX;
+                        const dy = ev.clientY - startY;
+                        if (!moved && Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+                        moved = true;
+                        const nextPos = { left: origLeft + dx, top: origTop + dy };
+                        applyManualTooltipPos(globalTooltip, nextPos);
+                        const updatedRect = globalTooltip.getBoundingClientRect();
+                        pinnedTooltipManualPos = { left: updatedRect.left, top: updatedRect.top };
+                    };
+
+                    const onUp = () => {
+                        window.removeEventListener('mousemove', onMove);
+                        window.removeEventListener('mouseup', onUp);
+                        window.removeEventListener('blur', onUp);
+                        globalTooltip.classList.remove('tooltip-dragging');
+                        setTimeout(() => { isDraggingPinnedTooltip = false; }, 0);
+                    };
+
+                    window.addEventListener('mousemove', onMove);
+                    window.addEventListener('mouseup', onUp);
+                    window.addEventListener('blur', onUp);
+                });
                 document.body.appendChild(globalTooltip);
             }
             return globalTooltip;
@@ -3872,6 +4156,97 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             return result;
         }
 
+        function groupContiguousDefFields(defFields) {
+            const runs = [];
+            for (const df of (defFields || [])) {
+                const lineEl = df.closest('.config-line');
+                if (!runs.length) {
+                    runs.push([df]);
+                    continue;
+                }
+                const prevRun = runs[runs.length - 1];
+                const prevDf = prevRun[prevRun.length - 1];
+                const prevLine = prevDf.closest('.config-line');
+                if (prevLine && lineEl && prevLine.nextElementSibling === lineEl) {
+                    prevRun.push(df);
+                } else {
+                    runs.push([df]);
+                }
+            }
+            return runs;
+        }
+
+        function appendDefGroupBoxRect(svg, stageR, groupFields, isPinned = false) {
+            if (!svg || !stageR || !groupFields || groupFields.length < 2) return;
+            const ns = 'http://www.w3.org/2000/svg';
+            let minLeft = Infinity, maxRight = -Infinity, minTop = Infinity, maxBottom = -Infinity;
+            for (const df of groupFields) {
+                const r = df.getBoundingClientRect();
+                minLeft = Math.min(minLeft, r.left - stageR.left);
+                maxRight = Math.max(maxRight, r.right - stageR.left);
+                minTop = Math.min(minTop, r.top - stageR.top);
+                maxBottom = Math.max(maxBottom, r.bottom - stageR.top);
+            }
+            const padX = isPinned ? 2 : 3;
+            const padY = isPinned ? 2 : 2.5;
+            const radius = isPinned ? '4.5' : '4';
+            const box = document.createElementNS(ns, 'rect');
+            box.setAttribute('x', (minLeft - padX).toFixed(1));
+            box.setAttribute('y', (minTop - padY).toFixed(1));
+            box.setAttribute('width', Math.max(4, (maxRight - minLeft) + padX * 2).toFixed(1));
+            box.setAttribute('height', Math.max(4, (maxBottom - minTop) + padY * 2).toFixed(1));
+            box.setAttribute('rx', radius);
+            box.setAttribute('ry', radius);
+            box.setAttribute('class', isPinned ? 'def-group-box def-group-box-pinned' : 'def-group-box');
+            svg.appendChild(box);
+        }
+
+        function refreshPinnedDefGroupBoxes(root = document) {
+            root.querySelectorAll('.pinned-group-svg').forEach(svg => { svg.innerHTML = ''; });
+            if (!pinnedSubspecField || !pinnedSubspecField.isConnected || pinnedSubspecField.offsetParent === null) return;
+            const routerSec = pinnedSubspecField.closest('.config-collapsible');
+            const stage = routerSec ? routerSec.closest('.config-routers-stage') : null;
+            const svg = stage ? stage.querySelector('.pinned-group-svg') : null;
+            if (!routerSec || !stage || !svg) return;
+            const stageR = stage.getBoundingClientRect();
+            if (stageR.width <= 0) return;
+            const groupDefs = Array.from(routerSec.querySelectorAll('.config-field.config-field-pinned.config-field-pinned-group'))
+                .filter(el => el.offsetParent !== null);
+            if (groupDefs.length < 2) return;
+            for (const run of groupContiguousDefFields(groupDefs)) {
+                if (run.length > 1) appendDefGroupBoxRect(svg, stageR, run, true);
+            }
+        }
+
+        function applyPinnedFieldHighlight(subspecField) {
+            if (!subspecField) return;
+            const anchorRole = subspecField.getAttribute('data-anchor-role') || 'def';
+            const oid = subspecField.getAttribute('data-obj-id') || '';
+            const defId = subspecField.getAttribute('data-def-id') || (oid && oid.includes('@') ? oid.split('@')[0] : oid);
+            const routerSec = subspecField.closest('.config-collapsible');
+            const layoutEl = subspecField.closest('.question-layout') || document;
+
+            if (anchorRole === 'def' && routerSec && defId) {
+                const allDefs = Array.from(routerSec.querySelectorAll(`.config-field[data-anchor-role="def"][data-def-id="${CSS.escape(defId)}"]`))
+                    .filter(el => el.offsetParent !== null);
+                const targets = allDefs.length > 0 ? allDefs : [subspecField];
+                if (defId.includes(':route_map:') || subspecField.classList.contains('kind-route-map')) {
+                    targets.forEach(df => df.classList.add('config-field-pinned'));
+                } else {
+                    for (const run of groupContiguousDefFields(targets)) {
+                        if (run.length > 1) {
+                            run.forEach(df => df.classList.add('config-field-pinned', 'config-field-pinned-group'));
+                        } else {
+                            run[0].classList.add('config-field-pinned');
+                        }
+                    }
+                    refreshPinnedDefGroupBoxes(layoutEl);
+                }
+            } else {
+                subspecField.classList.add('config-field-pinned');
+            }
+        }
+
         function drawRefToDefConnectors(routerSec, defFields, refFields, activeField) {
             const firstDef = (defFields && defFields.length) ? defFields[0] : null;
             const stage = firstDef ? firstDef.closest('.config-routers-stage') : null;
@@ -3892,19 +4267,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 maxBottom = Math.max(maxBottom, r.bottom - stageR.top);
             }
 
-            const multiDef = defFields.length > 1;
-            if (multiDef) {
-                const padX = 3;
-                const padY = 2.5;
-                const box = document.createElementNS(ns, 'rect');
-                box.setAttribute('x', (minLeft - padX).toFixed(1));
-                box.setAttribute('y', (minTop - padY).toFixed(1));
-                box.setAttribute('width', Math.max(4, (maxRight - minLeft) + padX * 2).toFixed(1));
-                box.setAttribute('height', Math.max(4, (maxBottom - minTop) + padY * 2).toFixed(1));
-                box.setAttribute('rx', '4');
-                box.setAttribute('ry', '4');
-                box.setAttribute('class', 'def-group-box');
-                svg.appendChild(box);
+            const isRouteMap = firstDef.classList.contains('kind-route-map');
+            const runs = isRouteMap ? defFields.map(d => [d]) : groupContiguousDefFields(defFields);
+            const multiDef = runs.some(r => r.length > 1);
+            for (const run of runs) {
+                if (run.length > 1 && !run.every(df => df.classList.contains('config-field-pinned-group'))) {
+                    appendDefGroupBoxRect(svg, stageR, run);
+                }
             }
 
             if (!refFields || !refFields.length) return;
@@ -4076,8 +4445,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     ];
                 }
                 if (jointId && layoutEl && task && task.jointRepairs) {
-                    const activeKey = layoutEl.getAttribute('data-active-island') || '';
-                    const jg = (task.jointRepairs[activeKey] || []).find(g => g.id === jointId);
+                    const allJoints = Object.values(task.jointRepairs).flat();
+                    const jg = allJoints.find(g => g.id === jointId);
                     const memberOids = jg ? (jg.objects || [oid]) : [oid];
                     for (const mOid of memberOids) {
                         const mDef = mOid.includes('@') ? mOid.split('@')[0] : mOid;
@@ -4194,7 +4563,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 const top = clampY(rawTop);
                 return {
                     dir: 'above',
-                    fits: rawTop >= (scope === 'option' ? 60 : MARGIN),
+                    fits: rawTop >= MARGIN,
                     left,
                     top,
                     applyArrow: () => {
@@ -4225,8 +4594,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             };
 
             const right = makeRight(), left = makeLeft(), above = makeAbove(), below = makeBelow();
-            // Keep the hovered patch readable on the right.
-            const candidates = scope === 'option' ? [above, below, left, right] : [right, above, below, left];
+            const candidates = [right, above, below, left];
 
             let chosen = candidates.find(c => c.fits);
             if (!chosen) {
@@ -4254,33 +4622,43 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function hideTooltip(forceClose = false) {
             currentHoveredField = null;
-            const restore = pinnedSubspecField || optionField;
+            const restore = pinnedSubspecField;
             if (!forceClose && restore && restore.isConnected && restore.offsetParent !== null) {
                 renderTooltipForField(restore, false);
                 return;
             }
             if (globalTooltip) {
-                globalTooltip.classList.remove('show');
+                globalTooltip.classList.remove('show', 'tooltip-pinned-draggable', 'tooltip-manually-moved', 'tooltip-dragging');
                 globalTooltip.style.visibility = 'hidden';
                 globalTooltip.style.opacity = '0';
             }
             document.querySelectorAll('.config-field-showing-tooltip').forEach(f => f.classList.remove('config-field-showing-tooltip'));
             document.querySelectorAll('.joint-arc-path.hovered').forEach(p => p.classList.remove('hovered'));
             clearRefHoverArtifacts();
+            document.querySelectorAll('.question-layout').forEach(layoutEl => {
+                if (!layoutEl.getAttribute('data-pinned-obj-id') && !layoutEl.getAttribute('data-active-prefix')) {
+                    resetTopologyLinkHighlights(layoutEl.querySelector('.topo-svg-inline'));
+                }
+            });
         }
 
         function renderTooltipForField(field, showFormula) {
-            const payload = resolveTooltipPayloadForField(field);
-            if (!payload) return;
-            const subspecHtml = formatPayloadHTML(payload, showFormula);
-            if (!subspecHtml) return;
+            const layoutEl = field.closest('.question-layout');
+            const isControl = Boolean(layoutEl && layoutEl.getAttribute('data-show-subspecs') === '0');
+            const isNewTransparent = (field.getAttribute('data-new-transparent') === '1');
+            let subspecHtml = '';
+            if (!isControl && !isNewTransparent) {
+                const payload = resolveTooltipPayloadForField(field);
+                if (!payload) return;
+                subspecHtml = formatPayloadHTML(payload, showFormula);
+                if (!subspecHtml) return;
+            }
 
             currentHoveredField = field;
             document.querySelectorAll('.config-field-showing-tooltip').forEach(f => f.classList.remove('config-field-showing-tooltip'));
             document.querySelectorAll('.joint-arc-path.hovered').forEach(p => p.classList.remove('hovered'));
             clearRefHoverArtifacts();
 
-            const layoutEl = field.closest('.question-layout');
             const taskIdx = layoutEl ? parseInt(layoutEl.getAttribute('data-task-idx') || '0', 10) : 0;
             const task = TASKS[taskIdx];
             const panel = field.closest('.section') || document;
@@ -4295,9 +4673,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
             if (scope === 'config' && routerSec && defId) {
                 const liveDefLines = collectLiveDefLineElements(routerSec, task, routerName, defId);
-                const isPurpleObj = field.classList.contains('island-purple');
-                const isBrownObj = field.classList.contains('island-brown');
-                const isGrayObj = field.classList.contains('island-gray');
+                const isGrayObj = field.classList.contains('island-gray') || field.classList.contains('empty-subspec') || field.classList.contains('control-obj');
+                const isPurpleObj = !isGrayObj && field.classList.contains('island-purple');
+                const isBrownObj = !isGrayObj && field.classList.contains('island-brown');
                 if (liveDefLines.length > 1) {
                     for (const lineEl of liveDefLines) {
                         if (lineEl.matches('.config-line-added-display, .config-line-highlighted-removed')) continue;
@@ -4317,8 +4695,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 } else if (anchorRole === 'ref') {
                     field.classList.add('config-field-showing-tooltip');
                     if (allDefs.length > 0) {
-                        if (allDefs.length === 1) {
-                            allDefs[0].classList.add('config-field-def-target');
+                        const defRuns = defId.includes(':route_map:') ? allDefs.map(d => [d]) : groupContiguousDefFields(allDefs);
+                        for (const run of defRuns) {
+                            if (run.length === 1 && !run[0].classList.contains('config-field-pinned')) {
+                                run[0].classList.add('config-field-def-target');
+                            }
                         }
                         allRefs.forEach(rf => {
                             if (rf !== field) rf.classList.add('config-field-ref-peer');
@@ -4327,25 +4708,62 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     }
                 } else {
                     allDefs.forEach(df => df.classList.add('config-field-showing-tooltip'));
+                    const hasMultiConnectedDef = !defId.includes(':route_map:') && groupContiguousDefFields(allDefs).some(r => r.length > 1);
                     if (allDefs.length > 0 && allRefs.length > 0) {
                         allRefs.forEach(rf => rf.classList.add('config-field-def-target'));
                         drawRefToDefConnectors(routerSec, allDefs, allRefs, allDefs[0]);
+                    } else if (hasMultiConnectedDef) {
+                        drawRefToDefConnectors(routerSec, allDefs, [], allDefs[0]);
                     }
                 }
             } else {
                 field.classList.add('config-field-showing-tooltip');
             }
 
+            if (scope === 'config' && layoutEl && !layoutEl.getAttribute('data-pinned-obj-id') && !layoutEl.getAttribute('data-active-prefix')) {
+                const topoSvg = layoutEl.querySelector('.topo-svg-inline');
+                const objMeta = task && task.objects ? task.objects[oid] : null;
+                if (topoSvg) {
+                    if (objMeta) {
+                        const pDirs = new Map((objMeta.policyLinks || []).map(k => [k, 'policy']));
+                        applyTopologyLinkHighlights(topoSvg, { dirToneMap: pDirs, hostRouter: objMeta.hostRouter || '' });
+                    } else if (isNewTransparent) {
+                        const pLinks = (field.getAttribute('data-policy-links') || '').split(',').map(s => s.trim()).filter(Boolean);
+                        const hRouter = field.getAttribute('data-host-router') || '';
+                        const pDirs = new Map(pLinks.map(k => [k, 'policy']));
+                        applyTopologyLinkHighlights(topoSvg, { dirToneMap: pDirs, hostRouter: hRouter });
+                    }
+                }
+            }
+
+            if (isControl || isNewTransparent) {
+                if (globalTooltip) {
+                    globalTooltip.classList.remove('show', 'tooltip-pinned-draggable', 'tooltip-manually-moved', 'tooltip-dragging');
+                    globalTooltip.style.visibility = 'hidden';
+                    globalTooltip.style.opacity = '0';
+                }
+                return;
+            }
+
             const tp = ensureTooltip();
-            tp.classList.toggle('option-tooltip', field === optionField);
+            const isPinnedTarget = Boolean(pinnedSubspecField && field === pinnedSubspecField);
             tp.innerHTML = subspecHtml;
             tp.style.display = 'block';
+            tp.classList.toggle('tooltip-pinned-draggable', isPinnedTarget);
+            if (!isPinnedTarget) {
+                tp.classList.remove('tooltip-manually-moved');
+            }
 
             requestAnimationFrame(() => {
                 if (currentHoveredField !== field || !field.isConnected) return;
-                const fieldRect = field.getBoundingClientRect();
-                const avoidCtx = collectTooltipAvoidContext(field, task, layoutEl, routerSec, routerName, scope, anchorRole, oid, defId, jointId);
-                positionTooltipAvoidingBlock(tp, fieldRect, avoidCtx, field === optionField ? 'option' : scope);
+                if (isPinnedTarget && pinnedTooltipManualPos) {
+                    applyManualTooltipPos(tp, pinnedTooltipManualPos);
+                } else {
+                    tp.classList.remove('tooltip-manually-moved');
+                    const fieldRect = field.getBoundingClientRect();
+                    const avoidCtx = collectTooltipAvoidContext(field, task, layoutEl, routerSec, routerName, scope, anchorRole, oid, defId, jointId);
+                    positionTooltipAvoidingBlock(tp, fieldRect, avoidCtx, scope);
+                }
                 tp.style.visibility = 'visible';
                 tp.style.opacity = '1';
                 tp.classList.add('show');
@@ -4356,34 +4774,94 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             fixedBarEnabled = !fixedBarEnabled;
             document.getElementById('fixedBarToggleBtn').classList.toggle('active', fixedBarEnabled);
             document.getElementById('fixedBarToggleText').textContent = fixedBarEnabled ? texts.hideFixedBar : texts.showFixedBar;
+            const sizerShow = document.getElementById('fixedBarToggleSizerShow');
+            const sizerHide = document.getElementById('fixedBarToggleSizerHide');
+            if (sizerShow) sizerShow.textContent = texts.showFixedBar;
+            if (sizerHide) sizerHide.textContent = texts.hideFixedBar;
             checkScrollStickyBar();
+        }
+
+        function clearRightDockState() {
+            const bar = document.getElementById('fixedTopBar');
+            if (bar) {
+                bar.classList.remove('visible');
+                bar.style.removeProperty('top');
+            }
+            document.querySelectorAll('#testContent .panel-questions').forEach(q => {
+                q.style.removeProperty('margin-top');
+            });
         }
 
         function checkScrollStickyBar() {
             const bar = document.getElementById('fixedTopBar');
             if (!bar) return;
             if (!fixedBarEnabled || currentQuestionIndex < 0 || currentQuestionIndex >= TASKS.length) {
-                bar.classList.remove('visible');
+                clearRightDockState();
                 return;
             }
-            const topo = document.querySelector('#testContent .panel-topology');
-            if (!topo) {
-                bar.classList.remove('visible');
+            const layoutEl = document.querySelector('#testContent .question-layout');
+            const topo = layoutEl ? layoutEl.querySelector('.panel-topology') : null;
+            const qPanel = layoutEl ? layoutEl.querySelector('.panel-questions') : null;
+            if (!layoutEl || !topo) {
+                clearRightDockState();
                 return;
             }
-            bar.classList.toggle('visible', topo.getBoundingClientRect().bottom < 72);
+            const headerEl = document.querySelector('header.bar');
+            const topBoundary = Math.max(0, headerEl ? headerEl.getBoundingClientRect().bottom : 0);
+            const rect = topo.getBoundingClientRect();
+            const visibleBelowTop = Math.max(0, rect.bottom - topBoundary);
+            const occludedRatio = rect.height > 0 ? (1 - visibleBelowTop / rect.height) : 0;
+            const wasVisible = bar.classList.contains('visible');
+            const shouldShow = wasVisible ? (occludedRatio >= 0.48) : (occludedRatio >= 0.50);
+
+            if (!shouldShow) {
+                clearRightDockState();
+                return;
+            }
+
+            bar.style.top = `${Math.round(topBoundary)}px`;
+            bar.classList.add('visible');
+            const mainSvg = topo.querySelector('.topology-image svg.topo-svg-inline');
+            const fixedSvg = bar.querySelector('#fixedTopologyMini svg.topo-svg-inline');
+            if (mainSvg && fixedSvg) {
+                if (window.innerWidth > 1200) {
+                    const mainW = mainSvg.getBoundingClientRect().width;
+                    if (mainW > 0) {
+                        fixedSvg.style.width = `${Math.round(mainW * 0.95)}px`;
+                    }
+                } else {
+                    fixedSvg.style.removeProperty('width');
+                }
+            }
+            if (qPanel) {
+                if (window.innerWidth > 1200) {
+                    const pushPx = Math.max(0, Math.round(bar.offsetHeight - rect.height * 0.5 - 7));
+                    qPanel.style.marginTop = `${pushPx}px`;
+                } else {
+                    qPanel.style.removeProperty('margin-top');
+                }
+            }
         }
 
         function refreshPinnedTooltipPosition() {
-            const field = hoverPreview ? optionField : pinnedSubspecField || optionField;
-            if (!field || !globalTooltip || !globalTooltip.classList.contains('show')) return;
+            const field = pinnedSubspecField;
+            if (!field || !globalTooltip) return;
             if (!document.body.contains(field) || field.offsetParent === null) {
                 hideTooltip(true);
                 return;
             }
             if (currentHoveredField && currentHoveredField !== field) return;
+            if (pinnedTooltipManualPos) {
+                if (globalTooltip.classList.contains('show')) {
+                    applyManualTooltipPos(globalTooltip, pinnedTooltipManualPos);
+                }
+                return;
+            }
+            if (!globalTooltip.classList.contains('show')) return;
             const fieldRect = field.getBoundingClientRect();
-            if (fieldRect.bottom < 54 || fieldRect.top > window.innerHeight) {
+            const headerEl = document.querySelector('header.bar');
+            const topLimit = Math.max(4, headerEl ? headerEl.getBoundingClientRect().bottom : 4);
+            if (fieldRect.bottom < topLimit || fieldRect.top > window.innerHeight) {
                 globalTooltip.classList.remove('show');
                 globalTooltip.style.visibility = 'hidden';
                 globalTooltip.style.opacity = '0';
@@ -4400,7 +4878,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const oid = field.getAttribute('data-obj-id');
             const defId = field.getAttribute('data-def-id') || (oid && oid.includes('@') ? oid.split('@')[0] : oid);
             const avoidCtx = collectTooltipAvoidContext(field, task, layoutEl, routerSec, routerName, scope, anchorRole, oid, defId, jointId);
-            positionTooltipAvoidingBlock(globalTooltip, fieldRect, avoidCtx, field === optionField ? 'option' : scope);
+            positionTooltipAvoidingBlock(globalTooltip, fieldRect, avoidCtx, scope);
         }
 
         window.addEventListener('scroll', () => {
@@ -4411,7 +4889,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             checkScrollStickyBar();
             refreshPinnedTooltipPosition();
             syncConfigLegends();
-            document.querySelectorAll('.question-layout').forEach(el => drawJointConnectors(el));
+            document.querySelectorAll('.question-layout').forEach(el => {
+                drawJointConnectors(el);
+                refreshPinnedDefGroupBoxes(el);
+            });
         }, { passive: true });
 
         function openConfirmNextModal() { document.getElementById('confirmModal').style.display = 'block'; }
@@ -4441,7 +4922,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             currentQuestionIndex = TASKS.length;
             stopTimer();
             clearPinnedSubspecInLayout(null);
-            document.getElementById('fixedTopBar').classList.remove('visible');
+            clearRightDockState();
             document.getElementById('fixedBarToggleBtn').style.display = 'none';
             document.getElementById('progressBarContainer').style.display = 'none';
 
@@ -4536,8 +5017,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         function showAnswerReviewPage(idx) {
-            endOptionHover();
-            optionField = null;
             clearPinnedSubspecInLayout(null);
             currentAnswerReviewIdx = idx;
             TASKS.forEach((t, i) => {
@@ -4546,11 +5025,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     el.classList.toggle('active', i === idx);
                     if (i === idx) {
                         const layoutEl = el.querySelector('.question-layout');
-                        applyIslandSelection(layoutEl, '');
+                        applyRibPrefixSelection(layoutEl, '');
+                        syncConfigFieldHighlights(layoutEl);
                         observeConfigLegends(layoutEl || el);
                         requestAnimationFrame(() => {
-                            syncPrefixPillWidths(layoutEl || el);
                             syncConfigLegends(layoutEl || el);
+                            drawJointConnectors(layoutEl);
                         });
                     }
                 }

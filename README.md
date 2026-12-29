@@ -11,6 +11,13 @@ Open [`generated/index.html`](generated/index.html) directly in a web browser (o
 - Chinese pages: `generated/groupA_zh.html`, `generated/groupB_zh.html`
 - Netlify publish directory: `generated` (preconfigured in [`netlify.toml`](netlify.toml))
 
+The entry page assigns participants by the last digit of their four-digit ID. Both groups complete the tasks in the same order.
+
+| ID | Group | Task 1 | Task 2 |
+| --- | --- | --- | --- |
+| Odd (0001) | A | Control | With SubSpecs |
+| Even (0002) | B | With SubSpecs | Control |
+
 ## Rebuild HTML & Topology SVGs
 
 ```bash

@@ -18,14 +18,6 @@
     }
   ],
   "jointRepairs": {},
-  "optionSubspecs": {
-    "option1": "r3:prefix_list:private_ips",
-    "option2": "r3:prefix_list:private_ips@R3_IN_FROM_C2",
-    "option3": "r3:route_map:R3_IN_FROM_C2"
-  },
-  "patchSubspecAliases": {
-    "r3:prefix_list:private_ips_c2@R3_IN_FROM_C2": "r3:prefix_list:private_ips@R3_IN_FROM_C2"
-  },
   "objects": {
     "r3:prefix_list:private_ips": {
       "islandId": "pec_1",
@@ -33,31 +25,44 @@
       "protectsPecs": ["pec_2"],
       "touchPecs": ["pec_1", "pec_2"],
       "symbolicRibTargets": [
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "R3", "prefix": "192.168.129.0/24" }
+      ],
+      "linkedRibTargets": [
         { "router": "C1", "prefix": "192.168.128.0/24" },
         { "router": "C2", "prefix": "192.168.128.0/24" },
-        { "router": "C2", "prefix": "192.168.129.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" }
+      ],
+      "originalRibTargets": [
         { "router": "R3", "prefix": "192.168.128.0/24" },
         { "router": "R3", "prefix": "192.168.129.0/24" },
-        { "router": "R1", "prefix": "192.168.128.0/24" },
-        { "router": "R1", "prefix": "192.168.129.0/24" },
-        { "router": "R2", "prefix": "192.168.128.0/24" },
-        { "router": "R2", "prefix": "192.168.129.0/24" }
+        { "router": "C1", "prefix": "192.168.128.0/24" },
+        { "router": "C2", "prefix": "192.168.128.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" }
+      ],
+      "specLinks": [
+        { "dir": "C1:R3", "tone": "policy" },
+        { "dir": "C2:R3", "tone": "red" }
+      ],
+      "origLinks": [
+        { "dir": "C1:R3", "tone": "policy" },
+        { "dir": "C2:R3", "tone": "blue" }
       ],
       "empty": false,
       "repairs": ["192.168.129.0/24"],
       "protects": ["192.168.128.0/24"],
       "rules": [
         {
-          "role": "repair",
           "prefixes": ["192.168.129.0/24"],
-          "en": ["Match result = true"],
-          "zh": ["匹配结果应为 true"]
+          "input": {"PfxLen": 24},
+          "original": {"Match": "false"},
+          "current": {"Match": "true"}
         },
         {
-          "role": "protect",
           "prefixes": ["192.168.128.0/24"],
-          "en": ["Match result = true"],
-          "zh": ["匹配结果应为 true"]
+          "input": {"PfxLen": 24},
+          "original": {"Match": "true"},
+          "current": {"Match": "true"}
         }
       ],
       "formula": "(=> (= #b11000000101010001000000 ((_ extract 31 9) |0_dst-ip|))\n    (Function_r3_prefix_list_private_ips |0_dst-ip| 24))"
@@ -67,11 +72,20 @@
       "repairsPecs": [],
       "protectsPecs": ["pec_2"],
       "touchPecs": ["pec_2"],
-      "symbolicRibTargets": [
-        { "router": "C1", "prefix": "192.168.128.0/24" },
+      "symbolicRibTargets": [],
+      "linkedRibTargets": [
         { "router": "R3", "prefix": "192.168.128.0/24" },
-        { "router": "R1", "prefix": "192.168.128.0/24" },
-        { "router": "R2", "prefix": "192.168.128.0/24" }
+        { "router": "C1", "prefix": "192.168.128.0/24" }
+      ],
+      "originalRibTargets": [
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "C1", "prefix": "192.168.128.0/24" }
+      ],
+      "specLinks": [
+        { "dir": "C1:R3", "tone": "policy" }
+      ],
+      "origLinks": [
+        { "dir": "C1:R3", "tone": "policy" }
       ],
       "isReferenceSite": true,
       "empty": false,
@@ -79,10 +93,10 @@
       "protects": ["192.168.128.0/24"],
       "rules": [
         {
-          "role": "protect",
           "prefixes": ["192.168.128.0/24"],
-          "en": ["Match result = true"],
-          "zh": ["匹配结果应为 true"]
+          "input": {"PfxLen": 24},
+          "original": {"Match": "true"},
+          "current": {"Match": "true"}
         }
       ],
       "formula": "(=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))\n    (Function_r3_prefix_list_private_ips__at__r3_route_map_R3_IN_FROM_C1 |0_dst-ip| 24))"
@@ -93,14 +107,24 @@
       "protectsPecs": ["pec_2"],
       "touchPecs": ["pec_1", "pec_2"],
       "symbolicRibTargets": [
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "R3", "prefix": "192.168.129.0/24" }
+      ],
+      "linkedRibTargets": [
         { "router": "C2", "prefix": "192.168.128.0/24" },
-        { "router": "C2", "prefix": "192.168.129.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" }
+      ],
+      "originalRibTargets": [
         { "router": "R3", "prefix": "192.168.128.0/24" },
         { "router": "R3", "prefix": "192.168.129.0/24" },
-        { "router": "R1", "prefix": "192.168.128.0/24" },
-        { "router": "R1", "prefix": "192.168.129.0/24" },
-        { "router": "R2", "prefix": "192.168.128.0/24" },
-        { "router": "R2", "prefix": "192.168.129.0/24" }
+        { "router": "C2", "prefix": "192.168.128.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" }
+      ],
+      "specLinks": [
+        { "dir": "C2:R3", "tone": "red" }
+      ],
+      "origLinks": [
+        { "dir": "C2:R3", "tone": "blue" }
       ],
       "isReferenceSite": true,
       "empty": false,
@@ -108,16 +132,16 @@
       "protects": ["192.168.128.0/24"],
       "rules": [
         {
-          "role": "repair",
           "prefixes": ["192.168.129.0/24"],
-          "en": ["Match result = true"],
-          "zh": ["匹配结果应为 true"]
+          "input": {"PfxLen": 24},
+          "original": {"Match": "false"},
+          "current": {"Match": "true"}
         },
         {
-          "role": "protect",
           "prefixes": ["192.168.128.0/24"],
-          "en": ["Match result = true"],
-          "zh": ["匹配结果应为 true"]
+          "input": {"PfxLen": 24},
+          "original": {"Match": "true"},
+          "current": {"Match": "true"}
         }
       ],
       "formula": "(=> (= #b11000000101010001000000 ((_ extract 31 9) |0_dst-ip|))\n    (Function_r3_prefix_list_private_ips__at__r3_route_map_R3_IN_FROM_C2 |0_dst-ip| 24))"
@@ -128,35 +152,40 @@
       "protectsPecs": ["pec_2"],
       "touchPecs": ["pec_1", "pec_2"],
       "symbolicRibTargets": [
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "R3", "prefix": "192.168.129.0/24" }
+      ],
+      "linkedRibTargets": [
         { "router": "C2", "prefix": "192.168.128.0/24" },
-        { "router": "C2", "prefix": "192.168.129.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" }
+      ],
+      "originalRibTargets": [
         { "router": "R3", "prefix": "192.168.128.0/24" },
         { "router": "R3", "prefix": "192.168.129.0/24" },
-        { "router": "R1", "prefix": "192.168.128.0/24" },
-        { "router": "R1", "prefix": "192.168.129.0/24" },
-        { "router": "R2", "prefix": "192.168.128.0/24" },
-        { "router": "R2", "prefix": "192.168.129.0/24" }
+        { "router": "C2", "prefix": "192.168.128.0/24" },
+        { "router": "C2", "prefix": "192.168.129.0/24" }
       ],
-      "showInOutHeader": true,
+      "specLinks": [
+        { "dir": "C2:R3", "tone": "red" }
+      ],
+      "origLinks": [
+        { "dir": "C2:R3", "tone": "blue" }
+      ],
       "empty": false,
       "repairs": ["192.168.129.0/24"],
       "protects": ["192.168.128.0/24"],
       "rules": [
         {
-          "role": "repair",
           "prefixes": ["192.168.129.0/24"],
-          "pairs": [
-            { "in": "{gray}Comm = -", "outEn": "Action = deny", "outZh": "Action = deny" },
-            { "in": "{gray}LP = 100{/gray}, AS-Path Len = 1", "outEn": "", "outZh": "" }
-          ]
+          "input": {"PfxLen": 24, "ASLen": 1, "MED": 0, "LP": 100, "Comm": "∅"},
+          "original": {"Action": "permit", "ASLen": 1, "MED": 0, "LP": 100, "Comm": "∅"},
+          "current": {"Action": "deny"}
         },
         {
-          "role": "protect",
           "prefixes": ["192.168.128.0/24"],
-          "pairs": [
-            { "in": "{gray}Comm = -", "outEn": "Action = deny", "outZh": "Action = deny" },
-            { "in": "{gray}LP = 100{/gray}, AS-Path Len = 1", "outEn": "", "outZh": "" }
-          ]
+          "input": {"PfxLen": 24, "ASLen": 1, "MED": 0, "LP": 100, "Comm": "∅"},
+          "original": {"Action": "deny"},
+          "current": {"Action": "deny"}
         }
       ],
       "formula": "(=> (= #b11000000101010001000000 ((_ extract 31 9) |0_dst-ip|))\n    (= (Function_r3_route_map_R3_IN_FROM_C2 |0_dst-ip| 24 1 0 100 #x0)\n       Reject_route))"
@@ -166,24 +195,30 @@
       "repairsPecs": [],
       "protectsPecs": ["pec_2"],
       "touchPecs": ["pec_2"],
-      "symbolicRibTargets": [
-        { "router": "C1", "prefix": "192.168.128.0/24" },
+      "symbolicRibTargets": [],
+      "linkedRibTargets": [
         { "router": "R3", "prefix": "192.168.128.0/24" },
-        { "router": "R1", "prefix": "192.168.128.0/24" },
-        { "router": "R2", "prefix": "192.168.128.0/24" }
+        { "router": "C1", "prefix": "192.168.128.0/24" }
       ],
-      "showInOutHeader": true,
+      "originalRibTargets": [
+        { "router": "R3", "prefix": "192.168.128.0/24" },
+        { "router": "C1", "prefix": "192.168.128.0/24" }
+      ],
+      "specLinks": [
+        { "dir": "C1:R3", "tone": "policy" }
+      ],
+      "origLinks": [
+        { "dir": "C1:R3", "tone": "policy" }
+      ],
       "empty": false,
       "repairs": [],
       "protects": ["192.168.128.0/24"],
       "rules": [
         {
-          "role": "protect",
           "prefixes": ["192.168.128.0/24"],
-          "pairs": [
-            { "in": "{gray}Comm = -", "outEn": "Action = deny", "outZh": "Action = deny" },
-            { "in": "{gray}LP = 100{/gray}, AS-Path Len = 1", "outEn": "", "outZh": "" }
-          ]
+          "input": {"PfxLen": 24, "ASLen": 1, "MED": 0, "LP": 100, "Comm": "∅"},
+          "original": {"Action": "deny"},
+          "current": {"Action": "deny"}
         }
       ],
       "formula": "(=> (= #xc0a880 ((_ extract 31 8) |0_dst-ip|))\n    (= (Function_r3_route_map_R3_IN_FROM_C1 |0_dst-ip| 24 1 0 100 #x0)\n       Reject_route))"

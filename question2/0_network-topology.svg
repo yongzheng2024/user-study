@@ -1,47 +1,86 @@
-<svg class="topo-svg-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 229">
-<style>.rib-row-symbolic{display:none;}.rib-row-concrete.rib-sym-hidden{display:none;}.rib-row-symbolic.rib-sym-active{display:inline;}</style>
-<rect x="0" y="0" width="756" height="229" fill="#ffffff" stroke="none" stroke-width="0"/>
-<line x1="206" y1="94.0" x2="242" y2="94.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="206" y1="152.0" x2="242" y2="152.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="280.0" y1="113" x2="280.0" y2="133" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="318" y1="94.0" x2="429.0" y2="123.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="429.0" y1="123.0" x2="540" y2="152.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="318" y1="152.0" x2="429.0" y2="123.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<line x1="429.0" y1="123.0" x2="540" y2="94.0" stroke="#9fb0c4" stroke-width="2.2" stroke-linecap="round"/>
-<rect x="132" y="75" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
+<svg class="topo-svg-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 243">
+<style>.rib-row-symbolic{display:none;}.rib-row-concrete.rib-sym-hidden{display:none;}.rib-row-symbolic.rib-sym-active{display:inline;}.topo-link-dir{display:none;}</style>
+<rect x="0" y="0" width="756" height="243" fill="#ffffff" stroke="none" stroke-width="0"/>
+<g class="topo-links-layer">
+<line class="topo-link-base" data-edge="ISP1:R1" x1="206" y1="94.0" x2="264" y2="94.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="ISP2:R2" x1="206" y1="166.0" x2="264" y2="166.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R1:R2" x1="302.0" y1="113" x2="302.0" y2="147" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R1:R3" x1="340" y1="94.0" x2="436.0" y2="130.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R2:R3" x1="340" y1="166.0" x2="436.0" y2="130.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R3:C1" x1="436.0" y1="130.0" x2="532" y2="94.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<line class="topo-link-base" data-edge="R3:C2" x1="436.0" y1="130.0" x2="532" y2="166.0" stroke="#b8c4d3" stroke-width="2.2" stroke-linecap="round"/>
+<g class="topo-link-dir" data-dir="ISP1:R1" data-edge="ISP1:R1"><line class="topo-link-active" x1="206" y1="94.0" x2="264" y2="94.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(235.0,94.0) rotate(0.0)"/></g>
+<g class="topo-link-dir" data-dir="R1:ISP1" data-edge="ISP1:R1"><line class="topo-link-active" x1="206" y1="94.0" x2="264" y2="94.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(235.0,94.0) rotate(180.0)"/></g>
+<g class="topo-link-dir" data-dir="ISP2:R2" data-edge="ISP2:R2"><line class="topo-link-active" x1="206" y1="166.0" x2="264" y2="166.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(235.0,166.0) rotate(0.0)"/></g>
+<g class="topo-link-dir" data-dir="R2:ISP2" data-edge="ISP2:R2"><line class="topo-link-active" x1="206" y1="166.0" x2="264" y2="166.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(235.0,166.0) rotate(180.0)"/></g>
+<g class="topo-link-dir" data-dir="R1:R2" data-edge="R1:R2"><line class="topo-link-active" x1="302.0" y1="113" x2="302.0" y2="147" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.2 -4.9 4.2 0 -4.2 4.9" fill="none" stroke="#2763ca" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" transform="translate(302.0,130.0) rotate(90.0)"/></g>
+<g class="topo-link-dir" data-dir="R2:R1" data-edge="R1:R2"><line class="topo-link-active" x1="302.0" y1="113" x2="302.0" y2="147" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.2 -4.9 4.2 0 -4.2 4.9" fill="none" stroke="#2763ca" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" transform="translate(302.0,130.0) rotate(-90.0)"/></g>
+<g class="topo-link-dir" data-dir="R1:R3" data-edge="R1:R3"><line class="topo-link-active" x1="340" y1="94.0" x2="436.0" y2="130.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(369.0,104.88) rotate(20.56)"/></g>
+<g class="topo-link-dir" data-dir="R3:R1" data-edge="R1:R3"><line class="topo-link-active" x1="340" y1="94.0" x2="436.0" y2="130.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(369.0,104.88) rotate(-159.44)"/></g>
+<g class="topo-link-dir" data-dir="R2:R3" data-edge="R2:R3"><line class="topo-link-active" x1="340" y1="166.0" x2="436.0" y2="130.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(369.0,155.12) rotate(-20.56)"/></g>
+<g class="topo-link-dir" data-dir="R3:R2" data-edge="R2:R3"><line class="topo-link-active" x1="340" y1="166.0" x2="436.0" y2="130.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(369.0,155.12) rotate(159.44)"/></g>
+<g class="topo-link-dir" data-dir="R3:C1" data-edge="R3:C1"><line class="topo-link-active" x1="436.0" y1="130.0" x2="532" y2="94.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(503.0,104.88) rotate(-20.56)"/></g>
+<g class="topo-link-dir" data-dir="C1:R3" data-edge="R3:C1"><line class="topo-link-active" x1="436.0" y1="130.0" x2="532" y2="94.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(503.0,104.88) rotate(159.44)"/></g>
+<g class="topo-link-dir" data-dir="R3:C2" data-edge="R3:C2"><line class="topo-link-active" x1="436.0" y1="130.0" x2="532" y2="166.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(503.0,155.12) rotate(20.56)"/></g>
+<g class="topo-link-dir" data-dir="C2:R3" data-edge="R3:C2"><line class="topo-link-active" x1="436.0" y1="130.0" x2="532" y2="166.0" stroke="#2763ca" stroke-width="3.5" stroke-linecap="round"/><path class="topo-link-arrow" d="M-4.6 -5.3 4.6 0 -4.6 5.3" fill="none" stroke="#2763ca" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" transform="translate(503.0,155.12) rotate(-159.44)"/></g>
+</g>
+<g class="topo-nodes-layer">
+<g class="topo-node" data-node="ISP1">
+<rect class="topo-node-halo" x="128.5" y="71.5" width="81" height="45" rx="9.5" ry="9.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="132" y="75" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
 <text x="169.0" y="90.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP1</text>
 <text x="169.0" y="105.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 400</text>
-<rect x="132" y="133" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
-<text x="169.0" y="148.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP2</text>
-<text x="169.0" y="163.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 500</text>
-<rect x="242" y="75" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
-<text x="280.0" y="90.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R1</text>
-<text x="280.0" y="105.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 100</text>
-<rect x="242" y="133" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
-<text x="280.0" y="148.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R2</text>
-<text x="280.0" y="163.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 200</text>
-<rect x="391" y="104" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
-<text x="429.0" y="119.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R3</text>
-<text x="429.0" y="134.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 300</text>
-<rect x="540" y="75" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
-<text x="577.0" y="90.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C1</text>
-<text x="577.0" y="105.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 600</text>
-<rect x="540" y="133" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
-<text x="577.0" y="148.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C2</text>
-<text x="577.0" y="163.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 700</text>
+</g>
+<g class="topo-node" data-node="ISP2">
+<rect class="topo-node-halo" x="128.5" y="143.5" width="81" height="45" rx="9.5" ry="9.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="132" y="147" width="74" height="38" fill="#d9f1e5" stroke="#61b892" stroke-width="1.5" rx="6" ry="6"/>
+<text x="169.0" y="162.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">ISP2</text>
+<text x="169.0" y="177.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 500</text>
+</g>
+<g class="topo-node" data-node="R1">
+<rect class="topo-node-halo" x="260.5" y="71.5" width="83" height="45" rx="15.5" ry="15.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="264" y="75" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="302.0" y="90.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R1</text>
+<text x="302.0" y="105.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 100</text>
+</g>
+<g class="topo-node" data-node="R2">
+<rect class="topo-node-halo" x="260.5" y="143.5" width="83" height="45" rx="15.5" ry="15.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="264" y="147" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="302.0" y="162.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R2</text>
+<text x="302.0" y="177.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 200</text>
+</g>
+<g class="topo-node" data-node="R3">
+<rect class="topo-node-halo" x="394.5" y="107.5" width="83" height="45" rx="15.5" ry="15.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="398" y="111" width="76" height="38" fill="#f7f6eb" stroke="#b5b697" stroke-width="1.6" rx="12" ry="12"/>
+<text x="436.0" y="126.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">R3</text>
+<text x="436.0" y="141.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 300</text>
+</g>
+<g class="topo-node" data-node="C1">
+<rect class="topo-node-halo" x="528.5" y="71.5" width="81" height="45" rx="9.5" ry="9.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="532" y="75" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
+<text x="569.0" y="90.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C1</text>
+<text x="569.0" y="105.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 600</text>
+</g>
+<g class="topo-node" data-node="C2">
+<rect class="topo-node-halo" x="528.5" y="143.5" width="81" height="45" rx="9.5" ry="9.5" fill="none" stroke="none" stroke-width="1.65" stroke-dasharray="4 3"/>
+<rect class="topo-node-body" x="532" y="147" width="74" height="38" fill="#ffecd0" stroke="#e5a463" stroke-width="1.5" rx="6" ry="6"/>
+<text x="569.0" y="162.4" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:700;fill:#203550;">C2</text>
+<text x="569.0" y="177.2" text-anchor="middle" style="font-family:Inter, 'Segoe UI', Arial, sans-serif;font-size:11.8px;font-weight:500;fill:#7e90a4;">AS 700</text>
+</g>
+</g>
 <g class="svg-pfx-row rib-origin-row" data-router="C1" data-prefix="192.168.128.0/24">
-<rect class="rib-cell-bg" x="623" y="86.0" width="125" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="628" y="97.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.168.128.0/24</text>
+<rect class="rib-cell-bg" x="615" y="86.0" width="125" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="620" y="97.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.168.128.0/24</text>
 </g>
 <g class="svg-pfx-row rib-origin-row" data-router="C2" data-prefix="192.168.128.0/24">
-<rect class="rib-cell-bg" x="623" y="136.0" width="125" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="628" y="147.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.168.128.0/24</text>
+<rect class="rib-cell-bg" x="615" y="150.0" width="125" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="620" y="161.7" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.168.128.0/24</text>
 </g>
 <g class="svg-pfx-row rib-origin-row" data-router="C2" data-prefix="192.168.129.0/24">
-<rect class="rib-cell-bg" x="623" y="151.8" width="125" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
-<text x="628" y="163.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.168.129.0/24</text>
+<rect class="rib-cell-bg" x="615" y="165.8" width="125" height="15.8" fill="#fbfaf5" stroke="#888888" stroke-width="0.5"/>
+<text x="620" y="177.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.1px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">192.168.129.0/24</text>
 </g>
-<polygon points="272,55.2 288,55.2 280,73.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
+<polygon points="294,55.2 310,55.2 302,73.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
 <rect x="8" y="4.0" width="108" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
 <text x="62.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">Prefix</text>
 <rect x="116" y="4.0" width="54" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
@@ -65,7 +104,7 @@
 <text x="322.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
 <rect class="rib-row-outline rib-row-outline-normal" x="8" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row rib-row-concrete" data-router="R1" data-prefix="192.168.129.0/24">
+<g class="svg-pfx-row rib-row-concrete" data-router="R1" data-prefix="192.168.129.0/24" data-hops="R3">
 <rect class="rib-cell-bg" x="8" y="38.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
 <text x="13" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.168.129.0/24</text>
 <rect class="rib-cell-bg" x="116" y="38.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
@@ -91,7 +130,7 @@
 <text x="322.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
 <rect class="rib-row-outline rib-row-outline-normal" x="8" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row rib-row-symbolic" data-router="R1" data-prefix="192.168.129.0/24" data-obj="">
+<g class="svg-pfx-row rib-row-symbolic" data-router="R1" data-prefix="192.168.129.0/24" data-obj="" data-deleted-hops="R3">
 <rect class="rib-cell-bg rib-cell-deleted-diff" x="8" y="38.2" width="108" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
 <text x="13" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">192.168.129.0/24</text>
 <rect class="rib-cell-bg rib-cell-deleted-diff" x="116" y="38.2" width="54" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
@@ -105,7 +144,7 @@
 <line x1="12" y1="46.900000000000006" x2="366" y2="46.900000000000006" stroke="#c24141" stroke-width="1.25" stroke-linecap="round"/>
 <rect class="rib-row-outline rib-row-outline-deleted" x="8.35" y="38.55" width="361.3" height="16.3" fill="none" stroke="#d9383a" stroke-width="1.15" rx="1.0" ry="1.0"/>
 </g>
-<polygon points="421,55.2 437,55.2 429,102.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
+<polygon points="428,55.2 444,55.2 436,109.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
 <rect x="386" y="4.0" width="108" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
 <text x="440.0" y="16.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.3px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;fill:#1e293b;">Prefix</text>
 <rect x="494" y="4.0" width="54" height="17.2" fill="#f1efe8" stroke="#888888" stroke-width="0.5"/>
@@ -129,7 +168,7 @@
 <text x="700.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
 <rect class="rib-row-outline rib-row-outline-normal" x="386" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row rib-row-concrete" data-router="R3" data-prefix="192.168.129.0/24">
+<g class="svg-pfx-row rib-row-concrete" data-router="R3" data-prefix="192.168.129.0/24" data-hops="C2">
 <rect class="rib-cell-bg" x="386" y="38.2" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
 <text x="391" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.168.129.0/24</text>
 <rect class="rib-cell-bg" x="494" y="38.2" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
@@ -155,7 +194,7 @@
 <text x="700.0" y="33.5" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
 <rect class="rib-row-outline rib-row-outline-normal" x="386" y="21.2" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row rib-row-symbolic" data-router="R3" data-prefix="192.168.129.0/24" data-obj="">
+<g class="svg-pfx-row rib-row-symbolic" data-router="R3" data-prefix="192.168.129.0/24" data-obj="" data-deleted-hops="C2">
 <rect class="rib-cell-bg rib-cell-deleted-diff" x="386" y="38.2" width="108" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
 <text x="391" y="50.5" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">192.168.129.0/24</text>
 <rect class="rib-cell-bg rib-cell-deleted-diff" x="494" y="38.2" width="54" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
@@ -169,58 +208,58 @@
 <line x1="390" y1="46.900000000000006" x2="744" y2="46.900000000000006" stroke="#c24141" stroke-width="1.25" stroke-linecap="round"/>
 <rect class="rib-row-outline rib-row-outline-deleted" x="386.35" y="38.55" width="361.3" height="16.3" fill="none" stroke="#d9383a" stroke-width="1.15" rx="1.0" ry="1.0"/>
 </g>
-<polygon points="272,191 288,191 280,173.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
+<polygon points="294,205 310,205 302,187.0" fill="#fbfaf5" stroke="#9aa5b4" stroke-width="0.6"/>
 <g class="svg-pfx-row rib-row-concrete" data-router="R2" data-prefix="192.168.128.0/24">
-<rect class="rib-cell-bg" x="8" y="191.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="203.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.168.128.0/24</text>
-<rect class="rib-cell-bg" x="116" y="191.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="143.0" y="203.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="170" y="191.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="200.0" y="203.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="230" y="191.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="252.0" y="203.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="274" y="191.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="322.0" y="203.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-row-outline rib-row-outline-normal" x="8" y="191.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-cell-bg" x="8" y="205.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="217.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.168.128.0/24</text>
+<rect class="rib-cell-bg" x="116" y="205.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="217.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-cell-bg" x="170" y="205.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="217.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-cell-bg" x="230" y="205.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="217.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-cell-bg" x="274" y="205.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="217.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="205.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row rib-row-concrete" data-router="R2" data-prefix="192.168.129.0/24">
-<rect class="rib-cell-bg" x="8" y="208.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="220.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.168.129.0/24</text>
-<rect class="rib-cell-bg" x="116" y="208.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="143.0" y="220.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R3</text>
-<rect class="rib-cell-bg" x="170" y="208.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="200.0" y="220.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="230" y="208.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="252.0" y="220.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
-<rect class="rib-cell-bg" x="274" y="208.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="322.0" y="220.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">300 700</text>
-<rect class="rib-row-outline rib-row-outline-normal" x="8" y="208.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<g class="svg-pfx-row rib-row-concrete" data-router="R2" data-prefix="192.168.129.0/24" data-hops="R3">
+<rect class="rib-cell-bg" x="8" y="222.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="234.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.168.129.0/24</text>
+<rect class="rib-cell-bg" x="116" y="222.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="234.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">R3</text>
+<rect class="rib-cell-bg" x="170" y="222.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="234.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-cell-bg" x="230" y="222.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="234.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">100</text>
+<rect class="rib-cell-bg" x="274" y="222.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="234.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">300 700</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="222.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
 <g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="192.168.128.0/24" data-obj="">
-<rect class="rib-cell-bg" x="8" y="191.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="13" y="203.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.168.128.0/24</text>
-<rect class="rib-cell-bg" x="116" y="191.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="143.0" y="203.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="170" y="191.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="200.0" y="203.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="230" y="191.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="252.0" y="203.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-cell-bg" x="274" y="191.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
-<text x="322.0" y="203.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
-<rect class="rib-row-outline rib-row-outline-normal" x="8" y="191.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
+<rect class="rib-cell-bg" x="8" y="205.0" width="108" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="13" y="217.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">192.168.128.0/24</text>
+<rect class="rib-cell-bg" x="116" y="205.0" width="54" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="143.0" y="217.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-cell-bg" x="170" y="205.0" width="60" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="200.0" y="217.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-cell-bg" x="230" y="205.0" width="44" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="252.0" y="217.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-cell-bg" x="274" y="205.0" width="96" height="17.0" fill="#fbfaf5" stroke="#888888" stroke-width="0.48"/>
+<text x="322.0" y="217.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#191919;">-</text>
+<rect class="rib-row-outline rib-row-outline-normal" x="8" y="205.0" width="362" height="17.0" fill="none" stroke="none" stroke-width="0.7"/>
 </g>
-<g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="192.168.129.0/24" data-obj="">
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="8" y="208.0" width="108" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
-<text x="13" y="220.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">192.168.129.0/24</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="116" y="208.0" width="54" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
-<text x="143.0" y="220.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">R3</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="170" y="208.0" width="60" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
-<text x="200.0" y="220.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">-</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="230" y="208.0" width="44" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
-<text x="252.0" y="220.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">100</text>
-<rect class="rib-cell-bg rib-cell-deleted-diff" x="274" y="208.0" width="96" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
-<text x="322.0" y="220.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">300 700</text>
-<line x1="12" y1="216.7" x2="366" y2="216.7" stroke="#c24141" stroke-width="1.25" stroke-linecap="round"/>
-<rect class="rib-row-outline rib-row-outline-deleted" x="8.35" y="208.35" width="361.3" height="16.3" fill="none" stroke="#d9383a" stroke-width="1.15" rx="1.0" ry="1.0"/>
+<g class="svg-pfx-row rib-row-symbolic" data-router="R2" data-prefix="192.168.129.0/24" data-obj="" data-deleted-hops="R3">
+<rect class="rib-cell-bg rib-cell-deleted-diff" x="8" y="222.0" width="108" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
+<text x="13" y="234.3" text-anchor="start" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">192.168.129.0/24</text>
+<rect class="rib-cell-bg rib-cell-deleted-diff" x="116" y="222.0" width="54" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
+<text x="143.0" y="234.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">R3</text>
+<rect class="rib-cell-bg rib-cell-deleted-diff" x="170" y="222.0" width="60" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
+<text x="200.0" y="234.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">-</text>
+<rect class="rib-cell-bg rib-cell-deleted-diff" x="230" y="222.0" width="44" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
+<text x="252.0" y="234.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">100</text>
+<rect class="rib-cell-bg rib-cell-deleted-diff" x="274" y="222.0" width="96" height="17.0" fill="#fff0f0" stroke="#e9a2a2" stroke-width="0.52"/>
+<text x="322.0" y="234.3" text-anchor="middle" style="font-family:Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;font-size:11.2px;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums;fill:#c24141;">300 700</text>
+<line x1="12" y1="230.7" x2="366" y2="230.7" stroke="#c24141" stroke-width="1.25" stroke-linecap="round"/>
+<rect class="rib-row-outline rib-row-outline-deleted" x="8.35" y="222.35" width="361.3" height="16.3" fill="none" stroke="#d9383a" stroke-width="1.15" rx="1.0" ry="1.0"/>
 </g>
 </svg>

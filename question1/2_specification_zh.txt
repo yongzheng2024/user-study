@@ -3,8 +3,9 @@
     <td class="spec-prop-pfxs">192.0.2.0/24<br>198.51.100.0/24<br>203.0.113.0/24</td>
     <td class="spec-prop-desc">R1–R3 与 C1–C2 均可到达，且 R3 经由 {R1, R2} 等价多路径（ECMP）转发。</td>
   </tr>
-  <tr>
-    <td class="spec-prop-pfxs">203.0.113.0/24</td>
-    <td class="spec-prop-desc"><span class="spec-neg">不能</span>传播至 ISP1。</td>
-  </tr>
 </table>
+<div class="spec-notes">
+  <p><em>拓扑图中的每一条边都表示一个 eBGP 连接，其中部分连接配置了路由映射（route-maps），用于控制该连接上传播的路由和其属性，并影响路由选择决策。</em></p>
+  <p><em>所有的设备都配置了等价多路径（ECMP，Equal-Cost Multi-Path）路由和 multipath-relax 选项。</em></p>
+  <p><em>考虑到时间和配置复杂度的限制，我们省略了接口及 BGP 会话的具体配置，仅呈现完整的路由映射部分。</em></p>
+</div>

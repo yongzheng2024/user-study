@@ -3,8 +3,9 @@
     <td class="spec-prop-pfxs">192.0.2.0/24<br>198.51.100.0/24<br>203.0.113.0/24</td>
     <td class="spec-prop-desc">Reachable from R1–R3 and C1–C2, with R3 forwarding via {R1, R2} ECMP.</td>
   </tr>
-  <tr>
-    <td class="spec-prop-pfxs">203.0.113.0/24</td>
-    <td class="spec-prop-desc">Must <span class="spec-neg">not</span> be propagated to ISP1.</td>
-  </tr>
 </table>
+<div class="spec-notes">
+  <p><em>Each edge in the topology represents an eBGP connection, with route-maps applied on selected sessions to control the advertised routes and their attributes, and to influence route selection decisions.</em></p>
+  <p><em>All devices are configured to enable ECMP (Equal-Cost Multi-Path) routing and the multipath-relax option.</em></p>
+  <p><em>Due to time and configuration complexity, interface and BGP session details are omitted, and only the complete route-map configurations are presented.</em></p>
+</div>
