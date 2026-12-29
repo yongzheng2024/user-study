@@ -1,12 +1,7 @@
-<b>Select only Option 1.</b> R3 must reject both private prefixes on import. C1 advertises <code>192.168.128.0/24</code>, and C2 advertises both prefixes.
+<b>Select all three options.</b> C1 advertises <code>192.168.128.0/24</code>. C2 advertises both that prefix and <code>192.168.129.0/24</code>. R3 already filters the first prefix but still accepts the second from C2.
 
-<b>Option 1 — Correct. The shared list matches both prefixes.</b>
-Sequence 5 still matches <code>192.168.128.0/24</code>. Sequence 10 adds <code>192.168.129.0/24</code>. A <code>permit</code> entry in the prefix list makes the match return <code>true</code>, so the enclosing <code>deny 10</code> clause rejects the route. Both customer policies now filter every required route.
+<b>Option 1 (separate prefix list for C2)</b> The new <code>private_ips_c2</code> list matches both prefixes. Once <code>R3_IN_FROM_C2</code> uses this list, both routes match <code>deny 10</code>. The policy for C1 stays the same.
 
-<b>Option 2 — Incorrect. The replacement misses one route from C2.</b>
-At the <code>R3_IN_FROM_C2</code> reference, the list must match both prefixes. The new <code>private_ips_c2</code> matches only <code>192.168.129.0/24</code>. C2’s route for <code>192.168.128.0/24</code> now skips <code>deny 10</code> and reaches <code>permit 100</code>. R3 accepts it even though the C1 policy still rejects its copy.
+<b>Option 2 (reject all routes from C2)</b> Removing the match condition makes <code>deny 10</code> apply to every route from C2. This satisfies the stated specification, though it would also block any other prefixes C2 might advertise in the future.
 
-<b>Option 3 — Incorrect. R3 filters both routes from C2 but accepts one from C1.</b>
-In <code>R3_IN_FROM_C2</code>, <code>deny 10</code> rejects <code>192.168.129.0/24</code> using the modified <code>private_ips</code>. The new <code>deny 20</code> rejects <code>192.168.128.0/24</code> using <code>shared_private</code>.
-
-<code>R3_IN_FROM_C1</code> still references <code>private_ips</code>. That list no longer matches <code>192.168.128.0/24</code>, so C1’s route skips <code>deny 10</code> and reaches <code>permit 100</code>. R3 now accepts a route it previously rejected.
+<b>Option 3 (shared prefix list)</b> Adding <code>seq 10</code> makes <code>private_ips</code> match both prefixes. Both customer import policies reference this list in <code>deny 10</code>, so R3 filters both prefixes from either customer.

@@ -1,9 +1,8 @@
 <table class="spec-prop-table">
 <tr><td class="spec-prop-pfxs">10.1.0.0/24<br>10.1.1.0/24</td><td class="spec-prop-desc">Reachable from C1 and <span class="spec-neg">unreachable</span> from C2.</td></tr>
-<tr><td class="spec-prop-pfxs">10.2.0.0/24</td><td class="spec-prop-desc">Reachable from C2 and <span class="spec-neg">unreachable</span> from C1.</td></tr>
 </table>
 <div class="spec-notes">
 <p><em>Each edge represents an eBGP connection. R1 uses route-maps to control which routes it accepts, how it sets their attributes and which routes it exports.</em></p>
-<p><em>Routes from ISP1 and ISP2 initially carry no communities. R1 sends communities when advertising routes to C1 and C2.</em></p>
+<p><em>Both routes from ISP1 initially carry no communities. ISP2 advertises no external routes. R1 sends communities when advertising routes to C1 and C2.</em></p>
 <p><em>The topology shows the RIBs of R1, C1 and C2. The configuration includes all routing policies on R1 and omits interface and BGP session details.</em></p>
 </div>

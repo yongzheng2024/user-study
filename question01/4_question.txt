@@ -1,4 +1,4 @@
-Select every patch that satisfies all requirements when applied independently to the original configuration. You may select none.
+If you applied each patch separately to the original configuration, which ones would meet the network requirements for every prefix?<br><span style="color: red;">Select all that apply, or leave all boxes unchecked if none do.</span>
 
 option1: [yes]
 ```diff
@@ -24,9 +24,9 @@ option3: [yes]
   route-map R1_OUT_TO_C1 permit 10
     match community isp1_comm
   !
-- route-map R1_OUT_TO_C1 deny 100
 + route-map R1_OUT_TO_C1 deny 20
 +   match community isp2_comm
 + !
 + route-map R1_OUT_TO_C1 permit 100
+- route-map R1_OUT_TO_C1 deny 100
 ```

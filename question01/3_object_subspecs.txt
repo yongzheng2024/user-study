@@ -24,6 +24,18 @@ Prefix          Input Route       Output Route
 Preserved Constraints
 Prefix          Input Route       Output Route
 10.1.0.0/24     Comm = 100:200    Permit
-10.2.0.0/24     Comm = 100:300    Deny
 
-The 10.2.0.0/24 route is learned from ISP2 and never calls R1_IN_FROM_ISP1.
+[r1:community_list:isp1_comm]
+Preserved Constraints
+Prefix          Input Community   Match Result
+10.1.0.0/24     100:200           true
+
+[r1:route_map:R1_OUT_TO_C2]
+Preserved Constraints
+Prefix          Input Route       Output Route
+10.1.0.0/24     Comm = 100:200    Deny
+10.1.1.0/24     Comm = ∅          Deny
+
+Unconstrained: R1_IN_FROM_ISP2, isp2_comm.
+The isp1_comm reference in R1_OUT_TO_C1 must match 100:200 for 10.1.0.0/24.
+The reference in R1_OUT_TO_C2 has no independent preservation requirement.

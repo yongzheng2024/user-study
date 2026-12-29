@@ -1,9 +1,8 @@
 <table class="spec-prop-table">
 <tr><td class="spec-prop-pfxs">10.1.0.0/24<br>10.1.1.0/24</td><td class="spec-prop-desc">C1 可达，C2 <span class="spec-neg">不可达</span>。</td></tr>
-<tr><td class="spec-prop-pfxs">10.2.0.0/24</td><td class="spec-prop-desc">C2 可达，C1 <span class="spec-neg">不可达</span>。</td></tr>
 </table>
 <div class="spec-notes">
 <p><em>拓扑图中的每一条边都表示一个 eBGP 连接。R1 通过 route-maps 控制路由的接收、属性和传播。</em></p>
-<p><em>ISP1 和 ISP2 通告的路由初始均不携带 Community。R1 向 C1 和 C2 通告路由时会传递 Community。</em></p>
+<p><em>ISP1 通告的两条路由初始均不携带 Community。ISP2 不通告外部路由。R1 向 C1 和 C2 通告路由时会传递 Community。</em></p>
 <p><em>图中展示 R1、C1 和 C2 的 RIB。下方仅列出 R1 的完整路由策略，省略接口和 BGP 会话配置。</em></p>
 </div>

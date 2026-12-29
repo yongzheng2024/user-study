@@ -1,7 +1,7 @@
-<b>Options 1, 2 and 3 are all correct.</b> Each patch fixes the violation independently and preserves reachability for the other two prefixes.
+<b>Options 1, 2 and 3 are all correct.</b> Each patch lets C1 receive <code>10.1.1.0/24</code> while keeping <code>10.1.0.0/24</code> reachable from C1. C2 still receives neither route.
 
 <b>Option 1 (Prefix-list)</b> Adding seq 10 makes <code>10.1.1.0/24</code> match <code>isp1_networks</code>. The import policy adds <code>100:200</code>. R1 sends the route to C1 and withholds it from C2.
 
 <b>Option 2 (Import Route-map)</b> The route still misses the Prefix-list. Instead, permit 20 in <code>R1_IN_FROM_ISP1</code> adds the same community. Both export policies behave as in Option 1.
 
-<b>Option 3 (Export Route-map)</b> The C1 export policy permits routes tagged <code>100:200</code>, denies routes tagged <code>100:300</code>, then permits the untagged <code>10.1.1.0/24</code>. R1's RIB stays unchanged. C2 still receives only the ISP2 route.
+<b>Option 3 (Export Route-map)</b> The untagged <code>10.1.1.0/24</code> matches neither of the first two rules. The new permit 100 lets R1 advertise it to C1. R1's RIB and the export policy toward C2 stay unchanged.

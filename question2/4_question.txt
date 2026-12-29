@@ -1,4 +1,4 @@
-Check the box next to <span style="color: red;">any patch(es) (may select none)</span> that repair all violations and satisfy all network specifications.
+If you applied each patch separately to the original configuration, which ones would meet the network requirements for every prefix?<br><span style="color: red;">Select all that apply, or leave all boxes unchecked if none do.</span>
 
 option1: [yes]
 ```diff

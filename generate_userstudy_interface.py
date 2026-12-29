@@ -55,14 +55,33 @@ FREE_ICON_HTML = (
 )
 
 
+SUBSPEC_TITLES = {
+    "en": {
+        "required": "Required Changes",
+        "preserve": "Preserved Constraints",
+        "relaxed": "Preserved or Relaxed Constraints",
+        "free": "Unconstrained",
+        "joint": "Joint Functional Subspec (modify together)",
+    },
+    "zh": {
+        "required": "需要修改的行为",
+        "preserve": "需保留的约束",
+        "relaxed": "需保留或可放宽的约束",
+        "free": "无约束",
+        "joint": "联合修复要求（需同时满足）",
+    },
+}
+
+
 def format_unconstrained(lang):
+    title = SUBSPEC_TITLES[lang]["free"]
     if lang == "zh":
         description = "该对象的行为不影响网络是否满足规约。"
     else:
         description = "This object's behavior does not affect<br>the satisfaction of the network specification."
     return (
         '<div class="subspec-free">'
-        f'<div class="diff-heading">{FREE_ICON_HTML}Unconstrained</div>'
+        f'<div class="diff-heading">{FREE_ICON_HTML}{title}</div>'
         f'<p>{description}</p></div>'
     )
 
@@ -96,7 +115,7 @@ def route_inputs(values, fields):
     return "<br>".join(f"{FIELD_LABELS.get(k, k)} = {html_escape(str(values[k]))}" for k in fields)
 
 
-def format_object_table(kind, rules):
+def format_object_table(kind, rules, lang="en"):
     """Split each rule by output constraint. A prefix may appear in both sections."""
     headers = {
         "route_map": ("Prefix", "Input Route", "Output Route"),
@@ -135,8 +154,6 @@ def format_object_table(kind, rules):
                 keys = [k for k in ROUTE_FIELDS if k in visible]
                 if changes.get("Action") == "changed" or not keys:
                     keys = ROUTE_FIELDS
-                if rule.get("inputFields"):
-                    keys = rule["inputFields"]
                 if compares_input:
                     cells.append(f'<td>{route_inputs(rule["originalInput"], keys)}</td>')
                 full = route_inputs(inputs, (*ROUTE_FIELDS, "MED")).replace("<br>", ", ")
@@ -151,13 +168,10 @@ def format_object_table(kind, rules):
             continue
         if required:
             role, icon = "required", REPAIR_ICON_HTML
-            title = "Required Changes"
+            title = SUBSPEC_TITLES[lang]["required"]
         else:
             role, icon = "preserve", PROTECT_ICON_HTML
-            if has_relaxed:
-                title = "Preserved or Relaxed Constraints"
-            else:
-                title = "Preserved Constraints"
+            title = SUBSPEC_TITLES[lang]["relaxed" if has_relaxed else "preserve"]
         columns = "".join(f'<th scope="col">{label}</th>' for label in headers)
         sections.append(
             f'<tbody class="diff-{role}">'
@@ -203,16 +217,8 @@ def format_rules_table(rules: list, lang: str) -> str:
                 "_roles": {role},
             })
 
-    repair_note = (
-        "为修复违规 Prefix，需满足："
-        if lang == "zh"
-        else "To repair violated prefix(es):"
-    )
-    preserve_note = (
-        "若修改该对象，需同时保持："
-        if lang == "zh"
-        else "If you modify this object, must also preserve:"
-    )
+    repair_note = SUBSPEC_TITLES[lang]["required"]
+    preserve_note = SUBSPEC_TITLES[lang]["preserve"]
 
     rows_html = []
     inserted_repair_header = False
@@ -324,10 +330,8 @@ def prebuild_object_views(oid: str, meta: dict, raw_sub: dict, islands_by_id: di
         full_fm = "empty"
     else:
         kind = oid.split(":")[1]
-        full_en = full_zh = format_object_table(kind, rules)
-        if meta.get("exampleBehavior"):
-            full_en = full_en.replace("Preserved Constraints", "Example behavior after repair")
-            full_zh = full_zh.replace("Preserved Constraints", "修复后的行为示例")
+        full_en = format_object_table(kind, rules, "en")
+        full_zh = format_object_table(kind, rules, "zh")
         full_fm = meta.get("formula", "")
 
     return {
@@ -363,8 +367,8 @@ def prebuild_joint_repairs(raw_joint: dict, views: dict) -> dict:
             rules = g.get("rules") or []
             coup_en = "<br>".join(highlight_translation_text(x) for x in (g.get("couplingEn") or []))
             coup_zh = "<br>".join(highlight_translation_text(x) for x in (g.get("couplingZh") or []))
-            hdr_en = '<div class="joint-header-line">Joint Functional Subspec (modify together):</div>'
-            hdr_zh = '<div class="joint-header-line">Joint Functional Subspec（需同时满足）：</div>'
+            hdr_en = f'<div class="joint-header-line">{SUBSPEC_TITLES["en"]["joint"]}</div>'
+            hdr_zh = f'<div class="joint-header-line">{SUBSPEC_TITLES["zh"]["joint"]}</div>'
             extra_en = f'<div class="joint-coupling-box">{coup_en}</div>' if coup_en else ""
             extra_zh = f'<div class="joint-coupling-box">{coup_zh}</div>' if coup_zh else ""
             def joint_table(lang):
@@ -581,6 +585,112 @@ def load_task_bundle(task_num):
             "answer": read_text(qdir / "9_answer_zh.txt"),
         },
     }
+
+
+SUBSPEC_CSS = r"""        .subspec-diff {
+            --change-color: #c45105;
+            --constraint-color: #414954;
+            --divider-gap: 20px;
+            font-family: var(--config-font);
+            font-size: 13.5px;
+            font-weight: 525;
+            line-height: 1.46;
+            border-collapse: collapse;
+            width: max-content;
+            text-align: left;
+            white-space: nowrap;
+            color: #000;
+        }
+
+        .subspec-diff th, .subspec-diff td {
+            padding: 4px 0;
+            vertical-align: middle;
+        }
+
+        .subspec-diff :is(th, td):not(:last-child) { padding-right: 4ch; }
+        .subspec-diff th {
+            color: var(--constraint-color);
+            font-weight: inherit;
+            text-align: left;
+            padding-bottom: 1px;
+        }
+
+        .subspec-diff .diff-heading, .subspec-free .diff-heading {
+            font-weight: 700;
+            font-size: 14px;
+            padding: 0 0 2px;
+        }
+
+        .subspec-free { color: #626b78; }
+        .subspec-free .diff-heading { color: #525d6c; margin-bottom: 4px; }
+
+        .diff-required .diff-heading, .diff-changed .diff-new { color: var(--change-color); }
+        .diff-changed .diff-new {
+            font-weight: 900;
+            /* Keep the change distinct when the monospace font has only one bold face. */
+            -webkit-text-stroke: 0.45px currentColor;
+        }
+        .diff-preserve { color: var(--constraint-color); }
+        .diff-preserve .diff-heading { color: #1e4680; }
+        .subspec-diff tbody + tbody .diff-heading {
+            border-top: 1px solid #dce1e7;
+            padding-top: var(--divider-gap);
+        }
+        .subspec-diff tbody:not(:last-child) tr:last-child td { padding-bottom: var(--divider-gap); }
+        .subspec-diff tr:has(td) + tr td { border-top: 1px dashed #dce1e7; }
+        .subspec-diff tbody:last-child tr:last-child td { padding-bottom: 0; }
+
+        .subspec-action { color: #ff8800; font-weight: 900; }
+        .subspec-community { color: #0080ff; font-weight: 900; }
+        .subspec-number { color: #16a34a; font-weight: 900; }
+
+        .joint-member { font-weight: 700; margin: 14px 0 5px; }
+        .joint-header-line {
+            color: #4338ca;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .joint-obj-tag {
+            display: inline-block;
+            font-size: 12px;
+            color: #4338ca;
+            background: #e5e2ff;
+            padding: 0 5px;
+            border-radius: 3px;
+            margin-bottom: 2px;
+        }
+
+        .joint-coupling-box {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #b5b0e8;
+            color: #222;
+        }
+
+        .rule-role-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 7px;
+            vertical-align: -3px;
+            stroke: currentColor;
+            stroke-width: 1.95;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .rule-role-icon.repair {
+            display: inline-grid;
+            place-items: center;
+        }
+
+        .rule-role-icon.repair svg {
+            width: 100%;
+            height: 100%;
+        }
+
+"""
 
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -1297,14 +1407,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .def-group-box {
-            fill: rgba(84, 110, 122, 0.06);
+            fill: none;
             stroke: #455a64;
             stroke-width: 1.75;
             stroke-dasharray: 4 3;
         }
 
         .def-group-box.def-group-box-pinned {
-            fill: none;
             stroke: #4338ca;
             stroke-width: 2;
             stroke-dasharray: none;
@@ -1433,7 +1542,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             text-align: left;
         }
 
-        .config-content.expanded { display: block; }
+        /* Keep every row as wide as the longest line during horizontal scrolling. */
+        .config-content.expanded {
+            display: grid;
+            grid-template-columns: minmax(max-content, 1fr);
+        }
 
         .browser-chrome .config-content,
         .browser-edge .config-content,
@@ -1463,24 +1576,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             line-height: 1.46 !important;
             display: block;
             white-space: pre;
-            border-radius: 3px;
+            border-radius: 8px;
             transition: background-color 0.15s ease;
         }
 
-        .config-line.config-line-obj-hover {
-            background-color: rgba(169, 212, 250, 0.30) !important;
+        /* Round only the outside of each run, even when a diff changes color. */
+        .config-preview-line + .config-preview-line,
+        .config-line-obj-hover + .config-line-obj-hover {
+            border-top-left-radius: 0;
+            border-top-right-radius: 0;
+        }
+        .config-preview-line:has(+ .config-preview-line),
+        .config-line-obj-hover:has(+ .config-line-obj-hover) {
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
         }
 
-        .config-line.config-line-obj-hover.island-purple-hover {
-            background-color: rgba(229, 204, 240, 0.34) !important;
+        .config-line-obj-hover {
+            background-color: rgba(169, 212, 250, 0.30);
         }
 
-        .config-line.config-line-obj-hover.island-brown-hover {
-            background-color: rgba(236, 207, 177, 0.34) !important;
+        .config-line-obj-hover.island-purple-hover {
+            background-color: rgba(229, 204, 240, 0.34);
         }
 
-        .config-line.config-line-obj-hover.island-gray-hover {
-            background-color: rgba(148, 163, 184, 0.14) !important;
+        .config-line-obj-hover.island-brown-hover {
+            background-color: rgba(236, 207, 177, 0.34);
+        }
+
+        .config-line-obj-hover.island-gray-hover {
+            background-color: rgba(148, 163, 184, 0.14);
         }
 
         .config-line-number { color: #666; font-weight: normal; }
@@ -1542,18 +1667,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             outline: 1.65px dashed var(--repair-outline);
         }
 
-        /* Adjacent entries share one outline. Hover and pin use the existing SVG group boxes. */
-        .config-field.list-run { box-shadow: none; }
-        .config-field.list-run-start::after {
+        /* Only the outline spans adjacent definitions. Each label keeps its own fill. */
+        .config-field.list-run {
+            padding-block: 0;
+            box-shadow: none;
+        }
+        .config-field.list-run-start:is(.repair-subspec, .joint-subspec):not(:hover, .config-field-showing-tooltip, .config-field-pinned, .config-field-def-target)::after {
             content: "";
             position: absolute;
-            inset: 0 0 calc(-1lh * var(--list-extra-rows));
-            border-radius: 3px;
-            background: inherit;
-            z-index: -1;
-            pointer-events: auto;
-        }
-        .config-field.list-run-start:is(.repair-subspec, .joint-subspec):not(:hover):not(.config-field-showing-tooltip):not(.config-field-pinned)::after {
+            inset: -1px -1px calc(-1px - 1lh * var(--list-extra-rows));
+            border-radius: 4px;
+            pointer-events: none;
             outline: 1.65px dashed var(--repair-outline);
         }
 
@@ -1564,7 +1688,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             background: #e6ecf4;
         }
 
-        .config-field.config-field-def-target {
+        .config-field.config-field-def-target:not(.list-run) {
             outline: 1.6px dashed #455a64;
             outline-offset: 0px;
             box-shadow: none !important;
@@ -1627,7 +1751,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
 
         .config-line-highlighted {
-            background-color: #fff3cd !important;
+            background-color: #fff9e6 !important;
         }
 
         .config-line-highlighted-removed {
@@ -1782,110 +1906,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             overflow: auto;
         }
 
-        .subspec-diff {
-            --change-color: #c45105;
-            --constraint-color: #414954;
-            --divider-gap: 20px;
-            font-family: var(--config-font);
-            font-size: 13.5px;
-            font-weight: 525;
-            line-height: 1.46;
-            border-collapse: collapse;
-            width: 100%;
-            text-align: left;
-            white-space: nowrap;
-            color: #000;
-        }
-
-        .subspec-diff th, .subspec-diff td {
-            padding: 4px 0;
-            vertical-align: middle;
-        }
-
-        .subspec-diff :is(th, td):not(:last-child) { padding-right: 20px; }
-        .subspec-diff th {
-            color: var(--constraint-color);
-            font-weight: inherit;
-            text-align: left;
-            padding-bottom: 1px;
-        }
-
-        .subspec-diff .diff-heading, .subspec-free .diff-heading {
-            font-weight: 700;
-            font-size: 14px;
-            padding: 0 0 2px;
-        }
-
-        .subspec-free { color: #626b78; }
-        .subspec-free .diff-heading { color: #525d6c; margin-bottom: 4px; }
-
-        .diff-required .diff-heading, .diff-changed .diff-new { color: var(--change-color); }
-        .diff-changed .diff-new {
-            font-weight: 900;
-            /* Keep the change distinct when the monospace font has only one bold face. */
-            -webkit-text-stroke: 0.45px currentColor;
-        }
-        .diff-preserve { color: var(--constraint-color); }
-        .diff-preserve .diff-heading { color: #1e4680; }
-        .subspec-diff tbody + tbody .diff-heading {
-            border-top: 1px solid #dce1e7;
-            padding-top: var(--divider-gap);
-        }
-        .subspec-diff tbody:not(:last-child) tr:last-child td { padding-bottom: var(--divider-gap); }
-        .subspec-diff tr:has(td) + tr td { border-top: 1px dashed #dce1e7; }
-        .subspec-diff tbody:last-child tr:last-child td { padding-bottom: 0; }
-
-        .subspec-action { color: #ff8800; font-weight: 900; }
-        .subspec-community { color: #0080ff; font-weight: 900; }
-        .subspec-number { color: #16a34a; font-weight: 900; }
-
-        .joint-member { font-weight: 700; margin: 14px 0 5px; }
-        .joint-header-line {
-            color: #4338ca;
-            font-weight: 800;
-            margin-bottom: 6px;
-        }
-
-        .joint-obj-tag {
-            display: inline-block;
-            font-size: 12px;
-            color: #4338ca;
-            background: #e5e2ff;
-            padding: 0 5px;
-            border-radius: 3px;
-            margin-bottom: 2px;
-        }
-
-        .joint-coupling-box {
-            margin-top: 6px;
-            padding-top: 6px;
-            border-top: 1px dashed #b5b0e8;
-            color: #222;
-        }
-
-        .rule-role-icon {
-            width: 16px;
-            height: 16px;
-            margin-right: 7px;
-            vertical-align: -3px;
-            stroke: currentColor;
-            stroke-width: 1.95;
-            fill: none;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-        }
-
-        .rule-role-icon.repair {
-            display: inline-grid;
-            place-items: center;
-        }
-
-        .rule-role-icon.repair svg {
-            width: 100%;
-            height: 100%;
-        }
-
-        .subspec-table .repair { color: #c45105; }
+""" + SUBSPEC_CSS + r"""        .subspec-table .repair { color: #c45105; }
         .subspec-table .protect { color: #1e4680; }
 
         .subspec-table {
@@ -2114,24 +2135,56 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .btn-secondary { background: #64748b; color: white; }
         .btn-secondary:hover { background: #475569; }
 
-        #sampleExplanation[hidden], #sampleFeedback:empty { display: none; }
-        #sampleAction, #sampleFeedback, #sampleExplanation summary {
+        #sampleAction, .answer-feedback, .answer-details summary {
             width: 100%;
             padding: 10px 22px;
             border-radius: 8px;
             font: 600 14.5px/21px var(--ui-font);
             text-align: center;
         }
-        #sampleFeedback {
+        .answer-feedback {
             margin-top: 10px; scroll-margin-bottom: 12px;
             box-shadow: inset 0 0 0 1px var(--feedback-border);
         }
-        #sampleFeedback[data-result="incorrect"] { background: #f8d7da; color: #721c24; --feedback-border: #f5c6cb; }
-        #sampleFeedback[data-result="incomplete"] { background: #fff3cd; color: #856404; --feedback-border: #ffeaa7; }
-        #sampleFeedback[data-result="correct"] { background: #d4edda; color: #155724; --feedback-border: #c3e6cb; }
-        #sampleExplanation { padding: 0; margin-top: 10px; border: 0; box-shadow: inset 0 0 0 1px #e2e8f0; }
-        #sampleExplanation summary { cursor: pointer; color: var(--ink); }
-        #sampleExplanation > div { padding: 4px 17px 14px; }
+        .answer-feedback[data-result="incorrect"] { background: #f8d7da; color: #721c24; --feedback-border: #f5c6cb; }
+        .answer-feedback[data-result="incomplete"] { background: #fff3cd; color: #856404; --feedback-border: #ffeaa7; }
+        .answer-feedback[data-result="correct"] {
+            padding: 0; background: #d4edda; color: #155724; --feedback-border: #c3e6cb;
+        }
+        .answer-feedback[data-result="partial"] {
+            padding: 0; background: #eef2ff; color: #4857a5; --feedback-border: #dce3fc;
+        }
+        .answer-page .answer-feedback { margin-top: 0; }
+        .answer-details { container-type: inline-size; }
+        .answer-details summary {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 4px 12px;
+            cursor: pointer;
+        }
+        .answer-details summary::-webkit-details-marker { display: none; }
+        .answer-details summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+        .answer-details summary :where(span:first-child) { grid-column: 2; justify-self: center; }
+        .answer-details summary span:last-child {
+            display: inline-flex; align-items: center; gap: 10px; justify-self: end;
+        }
+        @container (max-width: 550px) {
+            .answer-details summary:lang(en) span { grid-column: 1 / -1; }
+        }
+        @container (max-width: 380px) {
+            .answer-details summary span { grid-column: 1 / -1; }
+        }
+        .answer-details summary span:last-child::after {
+            content: "";
+            width: 7px; height: 7px;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: translateY(-2px) rotate(45deg);
+        }
+        .answer-details[open] summary span:last-child::after {
+            transform: translateY(2px) rotate(225deg);
+        }
         /* Start screen */
         .start-screen { text-align: center; padding: 20px 12px 28px 12px; }
         .start-screen h2 { color: var(--blue-dark); font-size: 28px; line-height: 1.35; }
@@ -2224,17 +2277,51 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .answer-nav-buttons .btn { padding: 7px 16px; font-size: 13.5px; border-radius: 7px; }
         .answer-page { display: none; }
         .answer-page.active { display: block; }
-        .answer-option-checkmark {
-            display: inline-flex; align-items: center; justify-content: center;
-            width: 22px; height: 22px; margin-right: 12px; font-weight: bold; border-radius: 5px; color: white; flex-shrink: 0;
+        /* Preserve the participant's selection color on read-only review pages. */
+        .answer-page .option-item input:disabled {
+            appearance: none;
+            width: 13px; height: 13px;
+            border: 1px solid #8491a5;
+            border-radius: 3px;
+            background: white;
+            opacity: 1;
+            cursor: default;
         }
-        .answer-option-checkmark.correct { background: #16a34a; }
-        .answer-option-checkmark.incorrect { background: #dc2626; }
+        .answer-page .option-item input:checked {
+            background: #667eea;
+            border-color: #667eea;
+        }
+        .answer-page .option-item input:checked::after {
+            content: "";
+            display: block;
+            width: 5px; height: 9px;
+            margin: 0 3px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+            box-sizing: border-box;
+        }
+        /* Leave a small space for the result, separate from the scrollable diff. */
+        .answer-page .option-content-wrapper {
+            display: flex; align-items: flex-end;
+            border: 1px solid #cbd5e1; border-radius: 6px; background: white;
+        }
+        .answer-page .option-diff-content { flex: 1; min-width: 0; border: 0; }
+        .answer-mark {
+            flex: none;
+            width: 26px; height: 26px;
+            margin: 0 8px 8px 0;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .answer-mark.correct { color: #268365; background: #e1f5ed; }
+        .answer-mark.incorrect { color: #bd6262; background: #fcecec; }
         .answer-explanation {
-            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-            padding: 14px 17px; margin-top: 14px; font-family: var(--ui-font); font-size: 13.8px; font-weight: 500; line-height: 1.58; white-space: pre-line; color: #24364e;
+            background: #f8fafc; border: 1px solid var(--feedback-border); border-radius: 0 0 8px 8px;
+            padding: 10px 15px; text-align: left;
+            font: 500 13.8px/1.5 var(--ui-font); color: #24364e;
         }
-        .answer-explanation h4 { color: var(--ink); font-family: var(--ui-font); margin-bottom: 8px; font-size: 14.5px; font-weight: 650; }
+        .answer-explanation p + p { margin-top: 6px; }
         .answer-explanation code {
             font-family: var(--config-font);
             font-size: 13.5px;
@@ -2360,15 +2447,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 totalTimeLabel: 'Total Time',
                 currentQuestionLabel: 'Current Question',
                 networkTopology: 'Network Topology',
-                expectedRibLabel: 'Expected RIB',
-                originalRibLabel: 'Original RIB',
+                relatedRibLabel: 'Related RIB',
                 routeLegend: ['Propagated', 'Not propagated', 'Added', 'Removed', 'Policy direction'],
                 symbolicRibNoneSuffix: ' (none)',
                 networkSpec: 'Network Specification',
                 coreConfig: 'Network Configurations (Without Subspecs)',
                 coreConfigWithSubspecs: 'Network Configurations (With Subspecs)',
                 maintenanceTask: 'Repair Task',
-                prefixBarTitle: 'Prefixes — click a prefix to highlight its Expected RIB & functional subspecs:',
+                prefixBarTitle: 'Prefixes — click a prefix to highlight related RIB entries & functional subspecs:',
                 prefixBarHint: '(click active prefix again to show all)',
                 prefixSatisfiedLabel: 'Satisfied:',
                 prefixViolatedLabel: 'Violated:',
@@ -2417,6 +2503,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 answerCounter: 'Answer',
                 of: 'of',
                 answerExplanation: 'Answer Explanation',
+                yourSelection: 'Your selection for option',
+                correctChoice: 'You answered correctly',
+                incorrectChoice: 'You answered incorrectly',
+                choiceCount: (n, total) => `${n} of ${total} correct`,
                 sus: 'System Usability Scale',
                 susQuestion1: 'I think that I would like to use this system frequently.',
                 susQuestion2: 'I found the system unnecessarily complex.',
@@ -2450,15 +2540,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 totalTimeLabel: '总时间',
                 currentQuestionLabel: '当前问题',
                 networkTopology: '网络拓扑',
-                expectedRibLabel: '期望 RIB',
-                originalRibLabel: '原始 RIB',
+                relatedRibLabel: '关联 RIB',
                 routeLegend: ['路由传播', '路由未传播', '新增', '删除', '策略方向'],
                 symbolicRibNoneSuffix: '（无）',
                 networkSpec: '网络规约',
                 coreConfig: '网络配置（无 Subspecs）',
                 coreConfigWithSubspecs: '网络配置（含 Subspecs）',
                 maintenanceTask: '修复任务',
-                prefixBarTitle: 'Prefixes — 点击 Prefix 查看对应的期望 RIB 条目与 Functional Subspecs',
+                prefixBarTitle: 'Prefixes — 点击 Prefix 查看关联 RIB 条目与 Functional Subspecs',
                 prefixBarHint: '（再次点击已选 Prefix 可显示全部）',
                 prefixSatisfiedLabel: '满足规约的 Prefix',
                 prefixViolatedLabel: '违反规约的 Prefix',
@@ -2506,6 +2595,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 answerCounter: '答案',
                 of: '/',
                 answerExplanation: '答案解析',
+                yourSelection: '你的选择 · 选项',
+                correctChoice: '你答对了这一项',
+                incorrectChoice: '你答错了这一项',
+                choiceCount: (n, total) => `答对 ${n} / ${total} 项`,
                 sus: '系统可用性量表',
                 susQuestion1: '我认为我会经常使用这个系统。',
                 susQuestion2: '我发现这个系统过于复杂。',
@@ -2668,8 +2761,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         function setSampleResult(layout, result) {
             const feedback = layout.querySelector('#sampleFeedback');
             feedback.dataset.result = result;
-            feedback.textContent = texts.sampleFeedback[result] || '';
             const passed = result === 'correct';
+            feedback.hidden = !result;
+            feedback.querySelector('[role="status"]').textContent = passed ? '' : (texts.sampleFeedback[result] || '');
             layout.querySelector('#sampleAction').textContent = passed ? texts.nextQuestion : texts.checkSample;
             const explanation = layout.querySelector('#sampleExplanation');
             explanation.hidden = !passed;
@@ -3103,43 +3197,58 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             </span>`;
         }
 
+        function renderAnswerMark(correct) {
+            const label = correct ? texts.correctChoice : texts.incorrectChoice;
+            return `<svg class="answer-mark ${correct ? 'correct' : 'incorrect'}"
+                viewBox="0 0 24 24" role="img" aria-label="${label}"
+                fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="${correct ? 'M6 12.5 10 16.5 18 8' : 'M8 8 16 16 M16 8 8 16'}"/>
+            </svg>`;
+        }
+
+        function renderExplanation(answer, heading, sample = false) {
+            const paragraphs = answer.trim().split(/\n\s*\n/).map(p => `<p>${p}</p>`).join('');
+            return `<details class="answer-details" ${sample ? 'id="sampleExplanation" hidden' : ''}>
+                <summary><span>${heading}</span><span>${texts.answerExplanation}</span></summary>
+                <div class="answer-explanation">${paragraphs}</div>
+            </details>`;
+        }
+
         function buildFourPanelHTML(taskIdx, showSubspecs, isReview = false) {
             const task = PANELS[taskIdx];
             const langBundle = task[currentLanguage];
             const prefix = isReview ? `ans${taskIdx}` : `q${taskIdx}`;
 
-            const optionsHtml = langBundle.question.options.map((opt) => {
+            const options = langBundle.question.options;
+            const selections = new Set(isReview ? answers[taskIdx] : []);
+            const judgments = isReview ? options.map(opt => selections.has(opt.value) === opt.correct) : [];
+            const optionsHtml = options.map((opt, index) => {
                 const diffHtml = renderDiffOption(opt.rawDiff, task);
-                if (!isReview) {
-                    return `
-                        <div class="option-item">
-                            <input type="checkbox" id="${opt.id}" name="options" value="${opt.value}">
-                            <div class="option-content-wrapper">
-                                <div class="option-diff-content">${diffHtml}</div>
-                            </div>
+                const checkbox = isReview
+                    ? `<input type="checkbox" disabled aria-label="${texts.yourSelection} ${index + 1}" ${selections.has(opt.value) ? 'checked' : ''}>`
+                    : `<input type="checkbox" id="${opt.id}" name="options" value="${opt.value}">`;
+                return `
+                    <div class="option-item">
+                        ${checkbox}
+                        <div class="option-content-wrapper">
+                            <div class="option-diff-content">${diffHtml}</div>
+                            ${isReview ? renderAnswerMark(judgments[index]) : ''}
                         </div>
-                    `;
-                } else {
-                    const cls = opt.correct ? 'correct' : 'incorrect';
-                    const sym = opt.correct ? '✓' : '✗';
-                    return `
-                        <div class="option-item">
-                            <span class="answer-option-checkmark ${cls}">${sym}</span>
-                            <div class="option-content-wrapper">
-                                <div class="option-diff-content">${diffHtml}</div>
-                            </div>
-                        </div>
-                    `;
-                }
+                    </div>
+                `;
             }).join('');
 
             const isSample = taskIdx >= TASKS.length;
+            const correctCount = judgments.filter(Boolean).length;
+            const allCorrect = correctCount === options.length;
             const extraHtml = isSample ? `
                 <div class="btn-container">
                     <button type="button" id="sampleAction" class="btn btn-primary" onclick="checkSample()">${texts.checkSample}</button>
                 </div>
-                <div id="sampleFeedback" role="status" aria-live="polite"></div>
-                <details id="sampleExplanation" class="answer-explanation" hidden><summary>${texts.answerExplanation}</summary><div>${langBundle.answer}</div></details>` : !isReview
+                <div id="sampleFeedback" class="answer-feedback" aria-live="polite" hidden>
+                    <span role="status"></span>
+                    ${renderExplanation(langBundle.answer, texts.sampleFeedback.correct, true)}
+                </div>` : !isReview
                 ? `
                     <textarea class="user-notes-input" id="userNotesInput" rows="2" placeholder="${escapeHtml(texts.userNotesPlaceholder)}"></textarea>
                     <div class="btn-container">
@@ -3147,9 +3256,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     </div>
                 `
                 : `
-                    <div class="answer-explanation">
-                        <h4>${texts.answerExplanation}</h4>
-                        <div>${langBundle.answer}</div>
+                    <div class="answer-feedback" data-result="${allCorrect ? 'correct' : 'partial'}">
+                        ${renderExplanation(langBundle.answer, allCorrect ? texts.sampleFeedback.correct : texts.choiceCount(correctCount, options.length))}
                     </div>
                 `;
 
@@ -3202,14 +3310,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         let isDraggingPinnedTooltip = false;
 
         function shortObjDisplayName(oid) {
-            if (!oid) return '';
-            if (oid.includes('@')) {
-                const [base, site] = oid.split('@');
-                const bParts = base.split(':');
-                return `${bParts[0].toUpperCase()}: ${bParts[bParts.length - 1]}@${site}`;
-            }
-            const parts = oid.split(':');
-            return parts.length >= 3 ? `${parts[0].toUpperCase()}: ${parts[parts.length - 1]}` : oid;
+            // Strip router:type: while preserving the full @reference site, if present.
+            return (oid || '').replace(/^[^:@]+:[^:@]+:/, '');
         }
 
         const TOPO_LINK_ACTIVE_CLASSES = ['link-active-blue', 'link-active-green', 'link-active-red', 'link-active-policy'];
@@ -3407,10 +3509,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             }
 
             if (badge) {
-                const ribLabel = isControl
-                    ? (texts.originalRibLabel || 'Original RIB')
-                    : (texts.expectedRibLabel || 'Expected RIB');
-                badge.textContent = `${ribLabel} ← ${shortObjDisplayName(badgeId)}`;
+                badge.textContent = `${texts.relatedRibLabel} · ${shortObjDisplayName(badgeId)}`;
                 badge.classList.add('visible');
             }
 
@@ -3530,8 +3629,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         function syncConfigFieldHighlights(layoutEl) {
             if (!layoutEl) return;
-            const listDefs = layoutEl.querySelectorAll('.panel-config .config-field:is(.kind-prefix-list, .kind-community-list)[data-anchor-role="def"]');
-            for (const run of groupContiguousDefFields(listDefs)) {
+            const definitions = layoutEl.querySelectorAll('.panel-config .config-field[data-anchor-role="def"]');
+            for (const run of groupContiguousDefFields(definitions)) {
                 const grouped = run.length > 1;
                 for (const field of run) {
                     field.classList.toggle('list-run', grouped);
@@ -3807,8 +3906,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             root.querySelectorAll('.option-item.option-preview-active').forEach(el => el.classList.remove('option-preview-active'));
             root.querySelectorAll('.config-reference[data-active]').forEach(el => el.removeAttribute('data-active'));
             root.querySelectorAll('.config-line-added-display').forEach(el => el.remove());
-            root.querySelectorAll('.config-line-highlighted, .config-line-highlighted-removed, .config-line-highlighted-added').forEach(line => {
-                line.classList.remove('config-line-highlighted', 'config-line-highlighted-removed', 'config-line-highlighted-added');
+            root.querySelectorAll('.config-preview-line').forEach(line => {
+                line.classList.remove('config-preview-line', 'config-line-highlighted', 'config-line-highlighted-removed', 'config-line-highlighted-added');
             });
             if (layoutEl) syncConfigFieldHighlights(layoutEl);
         }
@@ -4012,8 +4111,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             }
 
             let firstHighlightedEl = null;
-            const recordFirst = (el) => {
-                if (!firstHighlightedEl && el) firstHighlightedEl = el;
+            const markPreviewLine = (el) => {
+                el.classList.add('config-preview-line');
+                if (!firstHighlightedEl) firstHighlightedEl = el;
             };
 
             // Pass 2: Inject added lines with interactive .config-field tokens & highlight context/removed lines
@@ -4123,12 +4223,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                         if (lastAnchorEl && lastAnchorEl.parentNode) {
                             lastAnchorEl.parentNode.insertBefore(addedEl, lastAnchorEl.nextSibling);
                             lastAnchorEl = addedEl;
-                            recordFirst(addedEl);
+                            markPreviewLine(addedEl);
                         } else {
                             const firstOrig = origMap.get(hunk.startLine);
                             if (firstOrig && firstOrig.parentNode) {
                                 firstOrig.parentNode.insertBefore(addedEl, firstOrig);
-                                recordFirst(addedEl);
+                                markPreviewLine(addedEl);
                             }
                         }
                     } else {
@@ -4142,7 +4242,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                             const candTrim = (clone.textContent || '').trim();
                             if (candTrim === '!' && dlTrim !== '!') {
                                 cand.classList.add('config-line-highlighted');
-                                recordFirst(cand);
+                                markPreviewLine(cand);
                                 lastAnchorEl = cand;
                                 curOrig++;
                             } else {
@@ -4157,7 +4257,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                             } else {
                                 origEl.classList.add('config-line-highlighted');
                             }
-                            recordFirst(origEl);
+                            markPreviewLine(origEl);
                             lastAnchorEl = origEl;
                         }
                         curOrig++;
@@ -4461,18 +4561,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 const allDefs = Array.from(routerSec.querySelectorAll(`.config-field[data-anchor-role="def"][data-def-id="${CSS.escape(defId)}"]`))
                     .filter(el => el.offsetParent !== null);
                 const targets = allDefs.length > 0 ? allDefs : [subspecField];
-                if (defId.includes(':route_map:') || subspecField.classList.contains('kind-route-map')) {
-                    targets.forEach(df => df.classList.add('config-field-pinned'));
-                } else {
-                    for (const run of groupContiguousDefFields(targets)) {
-                        if (run.length > 1) {
-                            run.forEach(df => df.classList.add('config-field-pinned', 'config-field-pinned-group'));
-                        } else {
-                            run[0].classList.add('config-field-pinned');
-                        }
+                for (const run of groupContiguousDefFields(targets)) {
+                    for (const field of run) {
+                        field.classList.add('config-field-pinned');
+                        field.classList.toggle('config-field-pinned-group', run.length > 1);
                     }
-                    refreshPinnedDefGroupBoxes(layoutEl);
                 }
+                refreshPinnedDefGroupBoxes(layoutEl);
             } else {
                 subspecField.classList.add('config-field-pinned');
             }
@@ -4498,8 +4593,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 maxBottom = Math.max(maxBottom, r.bottom - stageR.top);
             }
 
-            const isRouteMap = firstDef.classList.contains('kind-route-map');
-            const runs = isRouteMap ? defFields.map(d => [d]) : groupContiguousDefFields(defFields);
+            const runs = groupContiguousDefFields(defFields);
             const multiDef = runs.some(r => r.length > 1);
             for (const run of runs) {
                 if (run.length > 1 && !run.every(df => df.classList.contains('config-field-pinned-group'))) {
@@ -4909,7 +5003,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 const isBrownObj = !isGrayObj && field.classList.contains('island-brown');
                 if (liveDefLines.length > 1) {
                     for (const lineEl of liveDefLines) {
-                        if (lineEl.matches('.config-line-added-display, .config-line-highlighted-removed')) continue;
                         lineEl.classList.add('config-line-obj-hover');
                         if (isPurpleObj) lineEl.classList.add('island-purple-hover');
                         else if (isBrownObj) lineEl.classList.add('island-brown-hover');
@@ -4926,11 +5019,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 } else if (anchorRole === 'ref') {
                     field.classList.add('config-field-showing-tooltip');
                     if (allDefs.length > 0) {
-                        const defRuns = defId.includes(':route_map:') ? allDefs.map(d => [d]) : groupContiguousDefFields(allDefs);
-                        for (const run of defRuns) {
-                            if (run.length === 1 && !run[0].classList.contains('config-field-pinned')) {
-                                run[0].classList.add('config-field-def-target');
-                            }
+                        for (const df of allDefs) {
+                            if (!df.classList.contains('config-field-pinned')) df.classList.add('config-field-def-target');
                         }
                         allRefs.forEach(rf => {
                             if (rf !== field) rf.classList.add('config-field-ref-peer');
@@ -4939,7 +5029,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     }
                 } else {
                     allDefs.forEach(df => df.classList.add('config-field-showing-tooltip'));
-                    const hasMultiConnectedDef = !defId.includes(':route_map:') && groupContiguousDefFields(allDefs).some(r => r.length > 1);
+                    const hasMultiConnectedDef = groupContiguousDefFields(allDefs).some(r => r.length > 1);
                     if (allDefs.length > 0 && allRefs.length > 0) {
                         allRefs.forEach(rf => rf.classList.add('config-field-def-target'));
                         drawRefToDefConnectors(routerSec, allDefs, allRefs, allDefs[0]);

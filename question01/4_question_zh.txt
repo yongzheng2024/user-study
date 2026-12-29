@@ -1,4 +1,4 @@
-请独立判断每个补丁，勾选应用于原始配置后能满足全部网络规约的所有选项（可不选）。
+请基于原始配置，判断以下哪些补丁能够独立完成修复，使所有前缀均满足相应的网络规约。<br>请勾选<span style="color: red;">所有符合条件的补丁（可不选）</span>。
 
 option1: [yes]
 ```diff
@@ -24,9 +24,9 @@ option3: [yes]
   route-map R1_OUT_TO_C1 permit 10
     match community isp1_comm
   !
-- route-map R1_OUT_TO_C1 deny 100
 + route-map R1_OUT_TO_C1 deny 20
 +   match community isp2_comm
 + !
 + route-map R1_OUT_TO_C1 permit 100
+- route-map R1_OUT_TO_C1 deny 100
 ```

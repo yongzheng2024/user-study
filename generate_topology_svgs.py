@@ -270,6 +270,11 @@ def _draw_rib_table_dual(parts, router_name, x, y, col_widths, headers, concrete
     def _emit_grouped(rows, mode_cls, obj_id="", only_prefixes=None):
         by_pfx = OrderedDict()
         for r_idx, row in enumerate(rows):
+            if "prefix" in row and row["prefix"] is None:
+                parts.append(f'<g class="rib-row-empty" data-router="{escape(router_name)}">')
+                _emit_single_rib_row_cells(parts, [], x, y + hdr_h + r_idx * row_h, col_widths, row)
+                parts.append("</g>")
+                continue
             pfx = row.get("prefix") or _raw_row_prefix(row)
             by_pfx.setdefault(pfx, []).append((r_idx, row))
         for pfx, indexed_rows in by_pfx.items():
